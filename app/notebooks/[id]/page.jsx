@@ -10,6 +10,7 @@ import DashboardHeader from './_components/DashboardHeader';
 import SidebarLeft from './_components/SidebarLeft';
 import SidebarRight from './_components/SidebarRight';
 import MainContent from './_components/MainContent';
+import PassageDialog from './_components/PassageDialog';
 
 export default function NotebookPage() {
   const { id } = useParams();
@@ -22,6 +23,7 @@ export default function NotebookPage() {
   const [uploading, setUploading] = useState(false);
   const [generating, setGenerating] = useState(null); // 'quiz' | 'flashcards' | 'summary'
   const [panel, setPanel] = useState(null); // { type, fileId }
+  const [citation, setCitation] = useState(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
   const [isResizing, setIsResizing] = useState(false);
 
@@ -120,6 +122,7 @@ export default function NotebookPage() {
 
   return (
     <div className="h-screen flex flex-col bg-black overflow-hidden font-sans">
+      {citation && <PassageDialog key={citation.chunkId} citation={citation} onClose={() => setCitation(null)} />}
       <DashboardHeader user={user} notebook={notebook} onRename={rename} />
       {error && (
         <div role="alert" className="flex items-center justify-between px-4 py-2 bg-red-500/10 border-b border-red-500/20 text-red-300 text-sm">
@@ -145,6 +148,7 @@ export default function NotebookPage() {
             selectedFileIds={selectedFileIds}
             uploading={uploading}
             onUpload={upload}
+            onCite={setCitation}
           />
         </div>
         <div

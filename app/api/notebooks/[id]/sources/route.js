@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { requireNotebook, route } from '@/lib/server/api';
+import { splitIntoPassages } from '@/lib/server/passages';
 import { prisma } from '@/lib/server/prisma';
 import { MAX_SOURCE_LENGTH } from '@/lib/limits';
 
@@ -20,7 +21,13 @@ export const POST = route(
     const { id } = await requireNotebook(userId, params.id);
     const [file] = await prisma.$transaction([
       prisma.file.create({
-        data: { filename, extractedText: text, userId, notebookId: id },
+        data: {
+          filename,
+          extractedText: text,
+          userId,
+          notebookId: id,
+          chunks: { createMany: { data: splitIntoPassages(text) } },
+        },
         select: { id: true, filename: true, createdAt: true },
       }),
       prisma.notebook.update({ where: { id }, data: { updatedAt: new Date() } }),

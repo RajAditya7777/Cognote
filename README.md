@@ -8,18 +8,16 @@ One Next.js app: pages in `app/`, API in `app/api/`, server-only code in `lib/se
 
 1. Copy `.env.example` to `.env` and fill it in.
 2. `npm install`
-3. `npx prisma db push` for a **new, empty** database (see below for an existing one)
+3. `npx prisma migrate deploy` to create the tables
 4. `npm run dev`, then open http://localhost:3000
 
-## Upgrading the original Cognote database
+## How the AI part works
 
-`prisma/upgrades/phase-1.sql` takes the schema of the old Express backend to the current one. It only adds to the schema, so existing data stays. Try it on a Neon branch first, and compare the result with:
-
-    npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma --script
-
-An empty result means the database matches. Do not use `prisma db push` on a database with real data.
+- **Passages** (`lib/server/passages.js`): each source is split into passages with page numbers. A question is sent with only the best matching ones, which keeps requests small and makes citations possible.
+- **Model switching** (`lib/server/groq.js`): requests go to the first available of three Groq models. One that hits its limit is skipped until Groq says it is free again.
+- **Fair use**: each person can make 50 AI requests a day, because Groq's free limits are shared by everyone.
 
 ## Good to know
 
 - PDF text is extracted in the browser. The PDF itself is not uploaded or stored. Scanned PDFs are not supported yet.
-- Until passage search is added, the AI only sees the beginning of long sources.
+- Summaries, flashcards and quizzes of long sources are made from extracts spread across the whole text.

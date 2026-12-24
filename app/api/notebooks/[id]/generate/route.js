@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { makeFlashcards, makeQuiz, summarize } from '@/lib/server/ai';
 import { ApiError, loadSources, requireNotebook, route } from '@/lib/server/api';
 import { prisma } from '@/lib/server/prisma';
+import { limitAiUse } from '@/lib/server/rate-limit';
 
-export const maxDuration = 90;
+export const maxDuration = 180;
 
 const body = z.object({
   type: z.enum(['summary', 'flashcards', 'quiz']),
@@ -15,6 +16,7 @@ export const POST = route(
     const { id } = await requireNotebook(userId, params.id);
     const files = await loadSources(userId, id, fileIds);
     if (!files.length) throw new ApiError(400, 'Add a source first');
+    await limitAiUse(userId);
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { customPrompt: true } });
     const input = { files, customPrompt: user?.customPrompt };
 

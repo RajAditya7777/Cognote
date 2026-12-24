@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Answer from './Answer';
 import { Maximize2, Minimize2, Loader2, Trash2, FileText, X } from 'lucide-react';
 
 export default function SummaryPanel({ summary, onClose, onDelete }) {
@@ -53,11 +54,7 @@ export default function SummaryPanel({ summary, onClose, onDelete }) {
 
             {/* Content */}
             <div className="flex-1 overflow-y-auto min-h-0 pr-2">
-                <div className="prose prose-invert prose-lg max-w-none">
-                    <div className="text-white/80 leading-relaxed whitespace-pre-wrap font-light text-lg">
-                        {summary.content}
-                    </div>
-                </div>
+                <Answer content={summary.content} />
             </div>
         </div>
     );

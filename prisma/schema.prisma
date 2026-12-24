@@ -54,6 +54,7 @@ model File {
   summary       Summary?
   flashcards    Flashcard[]
   quiz          Quiz[]
+  chunks        Chunk[]
   messages      Message[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -125,6 +126,7 @@ model Message {
   file       File?     @relation(fields: [fileId], references: [id], onDelete: Cascade)
   notebookId String?
   notebook   Notebook? @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  citations  Json? // [{ n, chunkId, fileId, filename, page }]
   createdAt  DateTime  @default(now())
 
   @@index([userId])
@@ -151,4 +153,24 @@ model RateLimit {
   key     String   @id
   count   Int
   resetAt DateTime
+}
+
+// A searchable passage of a source.
+model Chunk {
+  id       String   @id @default(cuid())
+  fileId   String
+  file     File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  position Int // order within the source
+  page     Int // starts at 1
+  start    Int // offset within the page text
+  content  String   @db.Text
+  terms    String[] // unique normalized words, see lib/server/passages.js
+
+  @@index([fileId, position])
+}
+
+// Models that hit a Groq limit, and when they may be used again.
+model ModelCooldown {
+  model String   @id
+  until DateTime
 }

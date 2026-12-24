@@ -1,13 +1,15 @@
 import { Button } from "@/components/ui/button";
 import { Upload, ArrowRight, SlidersHorizontal, Loader2, Send, User, Bot, X, Save } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
-import { api } from '@/lib/client-api';
+import { api, streamChat } from '@/lib/client-api';
+import Answer from './Answer';
 
-export default function MainContent({ notebookId, files, selectedFileIds, uploading, onUpload }) {
+export default function MainContent({ notebookId, files, selectedFileIds, uploading, onUpload, onCite }) {
     const fileInputRef = useRef(null);
     const [message, setMessage] = useState("");
     const [chatHistory, setChatHistory] = useState([]);
     const [isThinking, setIsThinking] = useState(false);
+    const [draft, setDraft] = useState(""); // the answer while it is being written
     const [error, setError] = useState("");
     const [showSettings, setShowSettings] = useState(false);
     const [customPrompt, setCustomPrompt] = useState("");
@@ -20,6 +22,12 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
         const container = chatContainerRef.current;
         if (container) container.scrollTop = container.scrollHeight;
     }, [chatHistory, isThinking]);
+
+    // While an answer arrives, follow it only if the reader is already at the bottom.
+    useEffect(() => {
+        const box = chatContainerRef.current;
+        if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 120) box.scrollTop = box.scrollHeight;
+    }, [draft]);
 
     useEffect(() => {
         api(`/notebooks/${notebookId}/messages`).then(setChatHistory).catch((e) => setError(e.message));
@@ -63,10 +71,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
         setError("");
         setIsThinking(true);
         try {
-            const answer = await api(`/notebooks/${notebookId}/chat`, {
-                method: 'POST',
-                body: { message: content, fileIds: selectedFileIds }
-            });
+            const answer = await streamChat(notebookId, { message: content, fileIds: selectedFileIds }, setDraft);
             setChatHistory(prev => [...prev, answer]);
         } catch (e) {
             // The question was not saved, so give it back for another try.
@@ -75,6 +80,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
             setError(e.message);
         } finally {
             setIsThinking(false);
+            setDraft("");
         }
     };
 
@@ -86,7 +92,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
     };
 
     return (
-        <div className="flex-1 flex flex-col bg-black relative border-x border-white/10">
+        <div className="flex-1 min-w-0 flex flex-col bg-black relative border-x border-white/10">
             {/* Chat Header */}
             <div className="p-4 flex items-center justify-between border-b border-white/5 shrink-0">
                 <h2 className="text-white/90 font-medium">Chat</h2>
@@ -204,10 +210,10 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                                     <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-lg ${msg.role === 'user' ? 'bg-white/10' : 'bg-gradient-to-br from-blue-500 to-purple-600'}`}>
                                         {msg.role === 'user' ? <User className="w-5 h-5 text-white" /> : <Bot className="w-6 h-6 text-white" />}
                                     </div>
-                                    <div className={`rounded-2xl p-6 max-w-[85%] shadow-md ${msg.role === 'user' ? 'bg-white/10 text-white' : 'bg-[#1a1a1a] border border-white/5 text-gray-200'}`}>
-                                        <div className="prose prose-invert prose-sm max-w-none leading-relaxed whitespace-pre-wrap font-light">
-                                            {msg.content}
-                                        </div>
+                                    <div className={`rounded-2xl p-6 min-w-0 max-w-[85%] shadow-md ${msg.role === 'user' ? 'bg-white/10 text-white' : 'bg-[#1a1a1a] border border-white/5 text-gray-200'}`}>
+                                        {msg.role === 'user'
+                                            ? <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                                            : <Answer content={msg.content} citations={msg.citations} onCite={onCite} />}
                                     </div>
                                 </div>
                             ))}
@@ -216,13 +222,15 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                                     <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg">
                                         <Bot className="w-6 h-6 text-white" />
                                     </div>
-                                    <div className="rounded-2xl p-6 bg-[#1a1a1a] border border-white/5 text-gray-200 shadow-md flex items-center gap-3">
+                                    <div className="rounded-2xl p-6 min-w-0 max-w-[85%] bg-[#1a1a1a] border border-white/5 text-gray-200 shadow-md">
+                                        {draft ? <Answer content={draft} /> : <div className="flex items-center gap-3">
                                         <span className="text-sm font-medium bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Thinking</span>
                                         <div className="flex gap-1">
                                             <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
                                             <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
                                             <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce"></span>
                                         </div>
+                                        </div>}
                                     </div>
                                 </div>
                             )}
@@ -242,10 +250,10 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                         onChange={(e) => setMessage(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder={files.length === 0 ? "Upload a source or just chat..." : "Ask a question about your sources..."}
-                        className="bg-transparent text-white placeholder:text-white/30 flex-1 outline-none text-lg"
+                        className="bg-transparent text-white placeholder:text-white/30 flex-1 min-w-0 outline-none text-lg"
                     />
                     {files.length > 0 && (
-                        <span className="text-white/30 text-sm mr-4">{sourceCount} source{sourceCount === 1 ? '' : 's'}</span>
+                        <span className="text-white/30 text-sm mr-4 whitespace-nowrap">{sourceCount} source{sourceCount === 1 ? '' : 's'}</span>
                     )}
                     <button
                         aria-label="Send"
