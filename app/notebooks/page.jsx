@@ -1,76 +1,39 @@
 'use client';
-'use client'
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, FileText, Clock, Trash2 } from 'lucide-react';
 import { FadeIn } from '@/components/ui/fade-in';
-import API_URL from '@/config/api';
+import { api } from '@/lib/client-api';
 
 export default function NotebooksPage() {
     const router = useRouter();
     const [notebooks, setNotebooks] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
-    const [user, setUser] = useState(null);
+    const [error, setError] = useState('');
 
     useEffect(() => {
-        const userData = localStorage.getItem('user');
-        if (userData) {
-            const parsedUser = JSON.parse(userData);
-            setUser(parsedUser);
-            fetchNotebooks(parsedUser.id);
-        } else {
-            router.push('/auth');
-        }
-    }, [router]);
-
-    const fetchNotebooks = async (userId) => {
-        try {
-            const res = await fetch(`${API_URL}/api/notebooks/${userId}`);
-            if (res.ok) {
-                const data = await res.json();
-                setNotebooks(data);
-            }
-        } catch (error) {
-            console.error('Failed to fetch notebooks:', error);
-        } finally {
-            setLoading(false);
-        }
-    };
+        api('/notebooks').then(setNotebooks).catch((e) => setError(e.message)).finally(() => setLoading(false));
+    }, []);
 
     const handleCreateNotebook = async () => {
-        if (!user) return;
         try {
-            const res = await fetch(`${API_URL}/api/notebooks`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ userId: user.id, title: 'Untitled Notebook' })
-            });
-            if (res.ok) {
-                const newNotebook = await res.json();
-                setNotebooks([newNotebook, ...notebooks]);
-            }
-        } catch (error) {
-            console.error('Failed to create notebook:', error);
+            const notebook = await api('/notebooks', { method: 'POST' });
+            router.push(`/notebooks/${notebook.id}`);
+        } catch (e) {
+            setError(e.message);
         }
     };
 
     const handleDeleteNotebook = async (notebookId, e) => {
         e.stopPropagation(); // Prevent opening the notebook
-        if (!confirm('Are you sure you want to delete this notebook? All associated files will be unlinked.')) {
-            return;
-        }
-
+        if (!confirm('Delete this notebook with all its sources, chats and study material? This cannot be undone.')) return;
         try {
-            const res = await fetch(`${API_URL}/api/notebooks/${notebookId}`, {
-                method: 'DELETE'
-            });
-            if (res.ok) {
-                setNotebooks(notebooks.filter(n => n.id !== notebookId));
-            }
-        } catch (error) {
-            console.error('Failed to delete notebook:', error);
+            await api(`/notebooks/${notebookId}`, { method: 'DELETE' });
+            setNotebooks((list) => list.filter((n) => n.id !== notebookId));
+        } catch (err) {
+            setError(err.message);
         }
     };
 
@@ -129,6 +92,8 @@ export default function NotebooksPage() {
                     </div>
                 </FadeIn>
 
+                {error && <p role="alert" className="text-red-300 text-sm mb-6">{error}</p>}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                     {/* New Notebook Card */}
                     <FadeIn delay={0.1}>
@@ -147,7 +112,7 @@ export default function NotebooksPage() {
                     {filteredNotebooks.map((notebook, index) => (
                         <FadeIn key={notebook.id} delay={0.1 + (index + 1) * 0.1}>
                             <div
-                                onClick={() => router.push('/dashboard')}
+                                onClick={() => router.push(`/notebooks/${notebook.id}`)}
                                 className="group aspect-[4/3] rounded-3xl bg-white/5 border border-white/10 hover:border-white/20 p-6 flex flex-col justify-between relative cursor-pointer transition-all duration-300 hover:shadow-2xl hover:shadow-blue-900/10"
                             >
                                 <div className="flex justify-between items-start">

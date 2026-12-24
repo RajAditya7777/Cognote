@@ -1,0 +1,38 @@
+import { z } from 'zod';
+import { makeFlashcards, makeQuiz, summarize } from '@/lib/server/ai';
+import { ApiError, loadSources, requireNotebook, route } from '@/lib/server/api';
+import { prisma } from '@/lib/server/prisma';
+
+export const maxDuration = 90;
+
+const body = z.object({
+  type: z.enum(['summary', 'flashcards', 'quiz']),
+  fileIds: z.array(z.string()).max(50).default([]),
+});
+
+export const POST = route(
+  async ({ userId, params, body: { type, fileIds } }) => {
+    const { id } = await requireNotebook(userId, params.id);
+    const files = await loadSources(userId, id, fileIds);
+    if (!files.length) throw new ApiError(400, 'Add a source first');
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { customPrompt: true } });
+    const input = { files, customPrompt: user?.customPrompt };
+
+    // Results are still stored per source; the first chosen source holds them.
+    const fileId = fileIds[0] ?? files[0].id;
+    if (type === 'summary') {
+      const content = await summarize(input);
+      await prisma.summary.upsert({ where: { fileId }, update: { content }, create: { fileId, content } });
+    } else {
+      const table = type === 'quiz' ? prisma.quiz : prisma.flashcard;
+      const items =
+        type === 'quiz' ? await makeQuiz({ ...input, count: 5 }) : await makeFlashcards({ ...input, count: 10 });
+      await prisma.$transaction([
+        table.deleteMany({ where: { fileId } }),
+        table.createMany({ data: items.map((item) => ({ ...item, fileId })) }),
+      ]);
+    }
+    return { type, fileId };
+  },
+  { body },
+);

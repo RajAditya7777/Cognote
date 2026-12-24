@@ -1,96 +1,85 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL") // Used for direct connection to Neon
 }
 
 model User {
-  id        String    @id @default(cuid())
-  email     String    @unique
-  password  String
-  name      String?
-  todos     Todo[]    @relation("UserTodos")
-  files     File[]
-  notes     Note[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-  messages  Message[]
-  customPrompt String?
-  username  String?
+  id           String     @id @default(cuid())
+  email        String     @unique
+  password     String
+  name         String?
+  files        File[]     @relation("UserFiles")
+  notes        Note[]     @relation("UserNotes")
+  messages     Message[]
+  username     String?    @unique
+  customPrompt String?    @db.Text
+  notebooks    Notebook[]
+  todos        Todo[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 }
 
-model Message {
-  id        String   @id @default(cuid())
-  content   String   @db.Text
-  role      String
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  fileId    String?
-  createdAt DateTime @default(now())
-
-  @@index([userId])
-  @@index([fileId])
-}
-
-model Todo {
-  id          String    @id @default(cuid())
-  title       String
-  description String?
-  completed   Boolean   @default(false)
-  userId      String
-  user        User      @relation("UserTodos", fields: [userId], references: [id])
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+model Notebook {
+  id           String    @id @default(cuid())
+  title        String
+  customPrompt String?   @db.Text
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files        File[]
+  messages     Message[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   @@index([userId])
 }
 
 model File {
-  id            String    @id @default(cuid())
+  id            String      @id @default(cuid())
   filename      String
-  filepath      String
-  extractedText String    @db.Text
+  filepath      String? // legacy: old Render upload path, no longer written
+  extractedText String?     @db.Text // pages are separated by form feeds (\f)
   userId        String
-  user          User      @relation(fields: [userId], references: [id])
-  notes         Note[]
+  user          User        @relation("UserFiles", fields: [userId], references: [id], onDelete: Cascade)
   notebookId    String?
-  notebook      Notebook? @relation(fields: [notebookId], references: [id])
+  notebook      Notebook?   @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  notes         Note[]      @relation("FileNotes")
   summary       Summary?
   flashcards    Flashcard[]
   quiz          Quiz[]
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  messages      Message[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 
   @@index([userId])
+  @@index([notebookId])
 }
 
 model Note {
   id        String   @id @default(cuid())
   content   String   @db.Text
-  fileId    String
-  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  fileId    String?
+  file      File?    @relation("FileNotes", fields: [fileId], references: [id], onDelete: Cascade)
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation("UserNotes", fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@index([fileId])
   @@index([userId])
+  @@index([fileId])
 }
 
 model Summary {
   id        String   @id @default(cuid())
   content   String   @db.Text
+  name      String?
   fileId    String   @unique
   file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
@@ -101,6 +90,7 @@ model Flashcard {
   id        String   @id @default(cuid())
   front     String   @db.Text
   back      String   @db.Text
+  name      String?
   fileId    String
   file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
@@ -110,27 +100,55 @@ model Flashcard {
 }
 
 model Quiz {
-  id        String   @id @default(cuid())
-  question  String   @db.Text
-  options   String[]
-  answer    String   @db.Text
-  explanations Json?  @db.JsonB
-  hint      String?  @db.Text
-  fileId    String
-  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@index([fileId])
-}
-model Notebook {
   id           String   @id @default(cuid())
-  title        String
-  userId       String
-  customPrompt String?
-  files        File[]
+  question     String   @db.Text
+  options      String[]
+  answer       String   @db.Text
+  explanations Json? // Stores the explanation object
+  hint         String?  @db.Text
+  name         String?
+  fileId       String
+  file         File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  @@index([fileId])
+}
+
+model Message {
+  id         String    @id @default(cuid())
+  content    String    @db.Text
+  role       String // 'user' or 'assistant'
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileId     String?
+  file       File?     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  notebookId String?
+  notebook   Notebook? @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
   @@index([userId])
+  @@index([fileId])
+  @@index([notebookId])
+}
+
+// Not used by the app today. Kept so that schema changes never drop existing data.
+model Todo {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  completed   Boolean  @default(false)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// Fixed-window counters, e.g. "login:<ip>". Stored here because serverless functions share no memory.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
 }

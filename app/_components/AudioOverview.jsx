@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, Play, Pause } from 'lucide-react';
+import { Mic, Play } from 'lucide-react';
 
 const AudioOverview = () => {
     return (
@@ -27,7 +27,7 @@ const AudioOverview = () => {
                                         key={i}
                                         className="w-2 bg-blue-500 rounded-full animate-pulse"
                                         style={{
-                                            height: `${Math.random() * 60 + 20}%`,
+                                            height: `${20 + ((i * 37) % 60)}%`,
                                             animationDelay: `${i * 0.1}s`
                                         }}
                                     />

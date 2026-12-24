@@ -1,30 +1,25 @@
-# 🧠 Cognote
+# Cognote
 
-> **Think Smarter. Write Freely. Discover with Cognote.**  
-> Your intelligent notebook — combining clean, distraction-free writing with the power of AI.
+An AI notebook for studying. Add your own PDFs, ask questions about them, and turn them into summaries, flashcards and quizzes.
 
----
+One Next.js app: pages in `app/`, API in `app/api/`, server-only code in `lib/server/`. Data lives in Postgres (Neon) through Prisma, and AI runs on Groq.
 
-## 🚀 Overview
+## Run locally
 
-**Cognote** is an AI-powered notebook app inspired by **Google’s NotebookLM**.  
-It helps you **write, organize, and discover insights** from your own notes — powered by intelligent summarization, semantic linking, and contextual understanding.
+1. Copy `.env.example` to `.env` and fill it in.
+2. `npm install`
+3. `npx prisma db push` for a **new, empty** database (see below for an existing one)
+4. `npm run dev`, then open http://localhost:3000
 
-Built with **Next.js**, **Prisma**, **Tailwind CSS**, and **React**, Cognote blends elegant design with the power of modern AI tooling.
+## Upgrading the original Cognote database
 
----
+`prisma/upgrades/phase-1.sql` takes the schema of the old Express backend to the current one. It only adds to the schema, so existing data stays. Try it on a Neon branch first, and compare the result with:
 
-## ✨ Features
+    npx prisma migrate diff --from-url "$DIRECT_URL" --to-schema-datamodel prisma/schema.prisma --script
 
-- 🧩 **AI-Powered Writing Assistant** — Generate, summarize, or expand your notes.
-- 🔗 **Smart Organization** — Automatically links related notes and ideas.
-- 💬 **Ask Your Notes** — Query your saved documents in natural language.
-- 🧱 **Clean, Distraction-Free UI** — Built for focus and flow.
-- ☁️ **Secure Authentication** — Managed through modern NextAuth.js setup.
-- 🗃 **Database Integration** — Powered by **Prisma ORM** and **SQLite/PostgreSQL**.
-- 📱 **Responsive & Fast** — Optimized with Next.js App Router and TailwindCSS.
+An empty result means the database matches. Do not use `prisma db push` on a database with real data.
 
----
+## Good to know
 
-
-
+- PDF text is extracted in the browser. The PDF itself is not uploaded or stored. Scanned PDFs are not supported yet.
+- Until passage search is added, the AI only sees the beginning of long sources.

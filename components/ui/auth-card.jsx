@@ -3,11 +3,10 @@
 import { useState } from 'react';
 import { Button } from './button';
 import { Eye, EyeOff } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import API_URL from '../../config/api';
+import { api } from '@/lib/client-api';
+import { safeRedirect } from '@/lib/safe-redirect';
 
 const AuthCard = ({ mode = 'login' }) => {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [authMode, setAuthMode] = useState(mode);
   const [formData, setFormData] = useState({
@@ -39,41 +38,18 @@ const AuthCard = ({ mode = 'login' }) => {
     }
 
     try {
-      const endpoint = authMode === 'login' ? 'login' : 'register';
-      const response = await fetch(`${API_URL}/api/auth/${endpoint}`, {
+      const { email, password, name } = formData;
+      await api(`/auth/${authMode}`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          password: formData.password,
-          name: formData.name
-        }),
+        body: authMode === 'login' ? { email, password } : { email, password, name },
       });
+      // Remove the token that earlier versions kept where page scripts could read it.
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      document.cookie = 'token=; path=/; max-age=0';
 
-      const data = await response.json();
-      console.log('Response status:', response.status);
-      console.log('Response data:', data);
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Authentication failed');
-      }
-
-      // Store token and user data
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('user', JSON.stringify(data.user));
-
-      // Set cookie for middleware
-      document.cookie = `token=${data.token}; path=/; max-age=86400; SameSite=Strict`;
-
-      console.log('Token and user saved to localStorage and cookies');
-
-      // Redirect to dashboard
-      router.push('/dashboard');
-      router.refresh();
+      window.location.assign(safeRedirect(new URLSearchParams(window.location.search).get('redirect')));
     } catch (err) {
-      console.error('Auth error:', err);
       setError(err.message);
     } finally {
       setLoading(false);

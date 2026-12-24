@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, User, Mail, AtSign, Sparkles } from "lucide-react";
+import { ArrowLeft, Save, User, Mail, AtSign } from "lucide-react";
 import Link from "next/link";
-import API_URL from '@/config/api';
+import { api } from '@/lib/client-api';
 
 export default function ProfilePage() {
     const [user, setUser] = useState(null);
@@ -12,66 +12,28 @@ export default function ProfilePage() {
     const [message, setMessage] = useState("");
     const [formData, setFormData] = useState({
         name: "",
-        username: "",
-        customPrompt: ""
+        username: ""
     });
 
     useEffect(() => {
-        // Fetch user data
-        const userData = localStorage.getItem("user");
-        if (userData) {
-            const parsedUser = JSON.parse(userData);
-            setUser(parsedUser);
-            fetchProfile(parsedUser.id);
-        }
+        api('/me')
+            .then((data) => {
+                setUser(data);
+                setFormData({ name: data.name || "", username: data.username || "" });
+            })
+            .catch((e) => setMessage(e.message))
+            .finally(() => setLoading(false));
     }, []);
-
-    const fetchProfile = async (userId) => {
-        try {
-            const res = await fetch(`${API_URL}/api/user/settings/${userId}`);
-            if (res.ok) {
-                const data = await res.json();
-                setFormData({
-                    name: data.name || "",
-                    username: data.username || "",
-                    customPrompt: data.customPrompt || ""
-                });
-            }
-        } catch (error) {
-            console.error("Failed to fetch profile:", error);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setSaving(true);
         setMessage("");
-
         try {
-            const res = await fetch(`${API_URL}/api/user/settings/profile`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    userId: user.id,
-                    ...formData
-                })
-            });
-
-            const data = await res.json();
-
-            if (res.ok) {
-                setMessage("Profile updated successfully!");
-                // Update local storage if name changed
-                const updatedUser = { ...user, name: formData.name };
-                localStorage.setItem("user", JSON.stringify(updatedUser));
-            } else {
-                setMessage(data.error || "Failed to update profile");
-            }
-        } catch (error) {
-            console.error("Failed to update profile:", error);
-            setMessage("An error occurred");
+            await api('/me', { method: 'PATCH', body: formData });
+            setMessage("Profile updated successfully!");
+        } catch (err) {
+            setMessage(err.message);
         } finally {
             setSaving(false);
         }
@@ -89,9 +51,9 @@ export default function ProfilePage() {
         <div className="min-h-screen bg-black text-white font-sans">
             <div className="max-w-2xl mx-auto p-6">
                 <div className="mb-8">
-                    <Link href="/dashboard" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-4">
+                    <Link href="/notebooks" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-4">
                         <ArrowLeft className="w-4 h-4 mr-2" />
-                        Back to Dashboard
+                        Back to Notebooks
                     </Link>
                     <h1 className="text-3xl font-bold">Profile Settings</h1>
                     <p className="text-white/50 mt-2">Manage your account details and AI preferences.</p>
