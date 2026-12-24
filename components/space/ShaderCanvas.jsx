@@ -21,8 +21,9 @@ const STILL_TIME = 5.2; // the moment shown to people who prefer reduced motion
 /**
  * Draws a fragment shader and runs it only while it is on screen.
  * `setup(gl, program, canvas)` may return { resize, frame, dispose } to feed extra uniforms.
+ * `until()` may return a promise: the clock stays at zero until it settles.
  */
-export default function ShaderCanvas({ fragment, setup, onFail, className }) {
+export default function ShaderCanvas({ fragment, setup, until, onFail, className }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -49,10 +50,12 @@ export default function ShaderCanvas({ fragment, setup, onFail, className }) {
     let visible = false;
     let clock = 0;
     let last = 0;
+    let held = Boolean(until);
+    until?.().finally(() => { held = false; });
 
     const draw = (now) => {
       // Pauses while hidden, and never jumps ahead after a slow frame.
-      if (last) clock += Math.min(0.1, (now - last) / 1000);
+      if (last && !held) clock += Math.min(0.1, (now - last) / 1000);
       last = now;
       gl.uniform1f(uTime, still ? STILL_TIME : clock);
       extra?.frame?.(clock);
@@ -98,7 +101,7 @@ export default function ShaderCanvas({ fragment, setup, onFail, className }) {
       extra?.dispose?.();
       gl.deleteProgram(program);
     };
-  }, [fragment, setup, onFail]);
+  }, [fragment, setup, until, onFail]);
 
   return <canvas ref={canvasRef} aria-hidden="true" className={className} />;
 }

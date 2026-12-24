@@ -3,6 +3,7 @@ import { BookOpenText, Check, Layers, ListChecks, MessageCircle, Quote } from 'l
 import Globe from '@/components/space/Globe';
 import HeroScene from '@/components/space/HeroScene';
 import { Comet, Eclipse } from '@/components/space/scenes';
+import FilmButton from './FilmButton';
 import { Rise, Scene } from './motion';
 import Phone from './Phone';
 
@@ -12,12 +13,13 @@ const LEAD = 'text-pretty text-[15px] leading-relaxed text-white/65 sm:text-base
 
 export function Hero() {
   return (
-    <section id="top" className="relative h-svh min-h-[620px] overflow-hidden">
+    <section id="top" className="relative h-svh min-h-[620px] overflow-hidden touch-flat:min-h-[300px]">
       <HeroScene />
-      <div className="pointer-events-none absolute inset-x-0 top-[66.5%] flex flex-col items-center px-6 text-center">
-        <p className="hero-in text-[clamp(1.35rem,2.4vw,2.1rem)] tracking-[-0.01em] text-white [animation-delay:1.5s]">NOTES THAT ANSWER BACK</p>
-        <Link href={SIGN_UP} className="hero-in btn-light pointer-events-auto mt-6 h-[60px] px-14 text-[17px] [animation-delay:1.75s]">Open Cognote</Link>
-        <p className="hero-in mt-4 text-[13px] text-white/75 [animation-delay:1.95s]">Free to use, no card needed</p>
+      <div className="pointer-events-none absolute inset-x-0 top-[60%] flex flex-col items-center px-6 text-center max-sm:portrait:bottom-[max(40px,7svh)] max-sm:portrait:top-auto touch-flat:top-[66%] touch-flat:flex-row touch-flat:justify-center touch-flat:gap-4">
+        <div className="hero-in pointer-events-auto [animation-delay:1.35s]"><FilmButton /></div>
+        <p className="hero-in mt-6 touch-flat:hidden text-[clamp(1.35rem,2.4vw,2.1rem)] tracking-[-0.01em] text-white [animation-delay:1.5s]">NOTES THAT ANSWER BACK</p>
+        <Link href={SIGN_UP} className="hero-in btn-light pointer-events-auto mt-6 h-[60px] px-14 text-[17px] touch-flat:mt-0 touch-flat:h-12 touch-flat:px-9 touch-flat:text-[15px] [animation-delay:1.75s]">Open Cognote</Link>
+        <p className="hero-in mt-4 touch-flat:hidden text-[13px] text-white/75 [animation-delay:1.95s]">Free to use, no card needed</p>
       </div>
     </section>
   );

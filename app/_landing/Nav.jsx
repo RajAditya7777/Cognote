@@ -26,11 +26,11 @@ export default function Nav({ user }) {
   }, [router]);
 
   return (
-    <header className="nav-in fixed inset-x-0 top-4 z-50 px-4 sm:top-8">
+    <header className="nav-in fixed inset-x-0 top-4 z-50 px-4 sm:top-8 touch-flat:top-3">
       <div className="mx-auto max-w-[1136px] rounded-[2rem] border border-white/5 bg-[rgb(8_6_20/0.62)] backdrop-blur-xl">
         <div className="flex h-[60px] items-center justify-between pl-6 pr-2.5">
-          <a href="#top" aria-label="Cognote, back to top"><Logo className="text-[15px]" /></a>
-          <nav aria-label="Main" className="hidden gap-9 md:flex">
+          <a href="#top" aria-label="Cognote, back to top" className="max-sm:py-2.5"><Logo className="text-[15px] max-[389px]:text-sm" /></a>
+          <nav aria-label="Main" className="hidden gap-9 md:flex touch:max-lg:gap-5">
             {LINKS.map(([label, href]) => (
               <a key={href} href={href} className="text-[13px] text-white/85 transition-colors hover:text-lilac">{label}</a>
             ))}
@@ -44,7 +44,7 @@ export default function Nav({ user }) {
             ) : (
               <>
                 <Link href="/auth" className="hidden text-[13px] text-white/85 hover:text-lilac sm:block">Log in</Link>
-                <Link href="/auth?mode=signup" className="btn-light h-10 px-6 text-[13px]">Start free</Link>
+                <Link href="/auth?mode=signup" className="btn-light h-10 px-6 text-[13px] max-[389px]:px-4">Start free</Link>
               </>
             )}
             <button

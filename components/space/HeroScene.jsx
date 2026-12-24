@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { INTRO_RADIUS, INTRO_Y, finishIntro } from './intro';
 import ShaderCanvas from './ShaderCanvas';
 
 const WORD = 'COGNOTE';
@@ -9,10 +10,12 @@ const WORD = 'COGNOTE';
 const FRAGMENT = `
 uniform vec2 uCentre;
 uniform float uRadius;
+uniform vec3 uIntro;     // centre and radius of the small ring it grows from, in pixels
 uniform sampler2D uText;
 uniform vec4 uTextBox;   // x, y, width, height in pixels
 uniform float uFont;     // letter size in pixels
 uniform float uGap;      // distance between letters in pixels
+uniform float uPhone;    // 1 on upright phones, where the screen shows only the lower part of the ring
 uniform vec4 uPointer;   // position, then smear direction, in pixels
 
 float ease(float a, float b, float t) { t = clamp((t - a) / (b - a), 0.0, 1.0); return 1.0 - pow(1.0 - t, 3.0); }
@@ -50,29 +53,32 @@ void main() {
   vec2 q = (p - uCentre) / uRadius;
   float px = 1.0 / uRadius;
 
-  // The ring opens from a sliver at the bottom, then tightens while its light builds up.
-  float settle = ease(0.3, 2.6, uTime);
+  // The small ring of the intro grows into the big one, rising from its lowest point, while its light builds up.
+  // It stays put for the first moment, while the drawn ring fades out on top of it.
+  float grown = smoothstep(0.0, 1.0, pow(clamp((uTime - 0.2) / 2.2, 0.0, 1.0), 0.8));
   float light = smoothstep(0.7, 2.6, uTime);
-  float radius = 1.0 + 0.2 * (1.0 - settle);
-  vec2 r = q - vec2(0.0, 1.0 - radius + 0.05 * (1.0 - settle));
+  float size = uIntro.z * pow(uRadius / uIntro.z, grown); // in pixels; equal steps look like equal growth
+  float radius = size / uRadius;
+  vec2 r = (p - mix(uIntro.xy, uCentre, (size - uIntro.z) / (uRadius - uIntro.z))) / uRadius;
   float len = length(r);
+  float turn = len / radius;
   // 1 at the bottom of the ring, 0 at the sides; softened near the centre, where direction means little
-  float low = r.y / mix(0.9, len, smoothstep(0.0, 0.9, len));
-  float open = mix(0.25, 3.6, ease(0.0, 1.1, uTime));
-  float visible = (1.0 - smoothstep(open - 0.5, open, acos(clamp(low, -1.0, 1.0)))) * smoothstep(0.0, 0.25, uTime);
-  float lift = pow(smoothstep(0.98, -0.02, low), 1.7);
+  float low = r.y / radius / mix(0.9, turn, smoothstep(0.0, 0.9, turn));
+  float lift = pow(smoothstep(0.98, mix(-0.02, 0.66, uPhone), low), 1.7);
   float d = abs(len - radius);
+  // Upright phones would show the whole circle, cut off at the sides; there it fades into the dark towards the top.
+  float shown = mix(1.0, smoothstep(-0.5, 0.45, r.y / radius), uPhone * grown);
   float inside = smoothstep(0.0, 0.02, radius - len);
 
   vec3 col = vec3(0.004, 0.002, 0.045);
   float reach = lift * light;
-  float thick = 0.0022 + 0.047 * reach;
-  col += vec3(0.02, 0.03, 1.0) * exp(-d / (0.06 + 0.42 * reach)) * (0.22 + 0.95 * reach) * visible;
-  col += vec3(0.005, 0.005, 0.42) * exp(-pow(len * len - 0.9, 2.0) * 1.1) * smoothstep(0.95, -0.2, r.y) * light;
-  col += vec3(0.5, 0.2, 1.0) * exp(-max(d - thick, 0.0) / (0.02 + 0.075 * reach)) * (0.4 + 0.75 * reach) * visible;
-  col += vec3(0.75, 0.2, 0.75) * exp(-max(d - thick, 0.0) / 0.05) * reach * reach * 0.8 * visible;
-  col += vec3(0.8, 0.8, 1.0) * exp(-max(d - thick, 0.0) / (0.007 + 0.014 * reach)) * 0.7 * visible;
-  col += vec3(1.0) * (1.0 - smoothstep(thick * 0.45, thick + 1.5 * px, d)) * visible;
+  float thick = 0.0022 + 0.047 * reach + 0.5 * px * (1.0 - grown);
+  col += vec3(0.02, 0.03, 1.0) * exp(-d / (0.06 + mix(0.42, 0.2, uPhone) * reach)) * (0.22 + 0.95 * reach) * shown;
+  col += vec3(0.005, 0.005, 0.42) * exp(-pow(dot(q, q) - 0.9, 2.0) * 1.1) * smoothstep(0.95, -0.2, q.y) * light * shown;
+  col += vec3(0.5, 0.2, 1.0) * exp(-max(d - thick, 0.0) / (0.02 + 0.075 * reach)) * (0.4 + 0.75 * reach) * shown;
+  col += vec3(0.75, 0.2, 0.75) * exp(-max(d - thick, 0.0) / 0.05) * reach * reach * 0.8 * shown;
+  col += vec3(0.8, 0.8, 1.0) * exp(-max(d - thick, 0.0) / (0.007 + 0.014 * reach)) * 0.7 * shown;
+  col += vec3(1.0) * (1.0 - smoothstep(thick * 0.45, thick + 1.5 * px, d)) * shown;
 
   // Inner orbit: a faint dome, and a comet that sweeps over it.
   vec2 o = q - vec2(0.0, 0.965);
@@ -113,9 +119,15 @@ function setup(gl, program, canvas) {
   let disposed = false;
 
   const layout = (w, h) => {
+    if (w < 640 && h > w) {
+      // The ring ends just above the buttons, which `Hero` keeps at the bottom of the screen.
+      const bottom = h - Math.max(40, h * 0.07) - 262;
+      const radius = w * 0.74;
+      return { radius, centreY: bottom - radius, font: w * 0.086, gap: (w * 0.78) / (WORD.length - 1), y: bottom - w * 0.41, phone: 1 };
+    }
     const radius = Math.min(h * 0.59, w * 0.58);
     const font = Math.min(w * 0.066, h * 0.1);
-    return { radius, centreY: h * 0.567 - radius, font, gap: (w * 0.83) / (WORD.length - 1), y: h * 0.49 };
+    return { radius, centreY: h * 0.567 - radius, font, gap: (w * 0.83) / (WORD.length - 1), y: h * 0.49, phone: 0 };
   };
 
   const drawText = () => {
@@ -174,9 +186,11 @@ function setup(gl, program, canvas) {
   return {
     resize(w, h, dpr) {
       size = { w, h, dpr };
-      const { radius, centreY } = layout(w, h);
+      const { radius, centreY, phone } = layout(w, h);
+      gl.uniform1f(at('uPhone'), phone);
       gl.uniform2f(at('uCentre'), w / 2, centreY);
       gl.uniform1f(at('uRadius'), radius);
+      gl.uniform3f(at('uIntro'), w / 2, h * INTRO_Y, INTRO_RADIUS);
       drawText();
     },
     frame() {
@@ -196,6 +210,9 @@ function setup(gl, program, canvas) {
 export default function HeroScene() {
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
+  const ring = useRef(null);
+  const until = useCallback(() => finishIntro(ring.current), []);
+  useEffect(() => { until(); }, [until]); // also when the scene cannot be drawn
 
   return (
     <>
@@ -206,8 +223,13 @@ export default function HeroScene() {
       {failed ? (
         <div aria-hidden="true" className="absolute left-1/2 top-[57%] aspect-square w-[min(118svh,116vw)] -translate-x-1/2 -translate-y-full rounded-full border-2 border-white shadow-[0_0_60px_#5b3cff,inset_0_0_90px_#1a10ff]" />
       ) : (
-        <ShaderCanvas fragment={FRAGMENT} setup={setup} onFail={fail} className="absolute inset-0 size-full font-display" />
+        <ShaderCanvas fragment={FRAGMENT} setup={setup} until={until} onFail={fail} className="absolute inset-0 size-full font-display" />
       )}
+      <div ref={ring} aria-hidden="true" className="intro" style={{ '--r': `${INTRO_RADIUS}px`, '--y': `${INTRO_Y * 100}%` }}>
+        <span className="intro-glow" />
+        <span className="intro-half" />
+        <span className="intro-half" />
+      </div>
     </>
   );
 }

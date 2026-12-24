@@ -12,7 +12,7 @@ export function Scene({ last = false, className = '', children, ...props }) {
   const y = useTransform(scrollYProgress, [0, 1 / 3], [70, 0]);
   return (
     <section ref={ref} className={className} {...props}>
-      <motion.div style={still ? undefined : { opacity, y }}>{children}</motion.div>
+      <motion.div style={still ? { opacity: 1, y: 0 } : { opacity, y }}>{children}</motion.div>
     </section>
   );
 }
