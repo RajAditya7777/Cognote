@@ -100,16 +100,17 @@ export default function NotebookPage() {
     setUploading(null);
   };
 
-  const generate = async (type) => {
+  const generate = async (type, count) => {
     if (!files.length) return setError('Add a source first');
     setGenerating(type);
     await attempt(async () => {
-      const { fileId } = await api(`/notebooks/${id}/generate`, {
+      const { fileId, made } = await api(`/notebooks/${id}/generate`, {
         method: 'POST',
-        body: { type, fileIds: selectedFileIds },
+        body: { type, fileIds: selectedFileIds, count },
       });
       await refresh();
       openPanel(type, fileId);
+      if (made < count) setError(`Made ${made} of ${count} questions. A longer source, or another try in a minute, gives more.`);
     });
     setGenerating(null);
   };
@@ -244,7 +245,7 @@ export default function NotebookPage() {
               type="button"
               onClick={() => setTab(key)}
               aria-current={tab === key ? 'page' : undefined}
-              className={`grid h-15 cursor-pointer place-content-center justify-items-center gap-1 text-xs transition-colors duration-300 ${tab === key ? 'text-lilac' : 'text-white/55'}`}
+              className={`grid h-15 cursor-pointer place-content-center justify-items-center gap-1 touch-flat:h-10 touch-flat:grid-flow-col touch-flat:items-center touch-flat:gap-2 text-xs transition-colors duration-300 ${tab === key ? 'text-lilac' : 'text-white/55'}`}
             >
               <Icon className="size-5" strokeWidth={1.7} />{label}
             </button>

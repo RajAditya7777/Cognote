@@ -1,12 +1,16 @@
-import { ArrowUpRight, FileText, HelpCircle, Layers, Plus, RefreshCw, Trash2 } from 'lucide-react';
+'use client';
+
+import { useState } from 'react';
+import { ArrowUpRight, ChevronDown, FileText, HelpCircle, Layers, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import FlashcardPanel from './FlashcardPanel';
 import QuizPanel from './QuizPanel';
 import SummaryPanel from './SummaryPanel';
 import { IconButton } from './parts';
+import { QUIZ_SIZES } from '@/lib/limits';
 
 const TOOLS = [
   { type: 'flashcards', label: 'Flashcards', icon: Layers, about: 'Ten cards to test your memory' },
-  { type: 'quiz', label: 'Quiz', icon: HelpCircle, about: 'Five questions, each explained' },
+  { type: 'quiz', label: 'Quiz', icon: HelpCircle, about: '5, 10 or 15 key questions' },
   { type: 'summary', label: 'Summary', icon: FileText, about: 'The main ideas on one page' },
 ];
 
@@ -24,7 +28,40 @@ function saved(type, file) {
   return list?.length ? { when: list[0].createdAt, detail: `${list.length} ${type === 'quiz' ? 'questions' : 'cards'}` } : null;
 }
 
+/** Opens under the Quiz row: the quiz already made, if any, and how many questions a new one gets. */
+function QuizChoice({ open, ready, disabled, onOpen, onCreate }) {
+  return (
+    <div id="quiz-choice" inert={!open} className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+      <div className="min-h-0 overflow-hidden">
+        <div className="pb-4 pl-16 pr-4 pt-1">
+          {ready > 0 && (
+            <button type="button" onClick={onOpen} className="btn-light mb-4 h-10 w-full text-sm">Open your {ready} questions</button>
+          )}
+          <p id="quiz-size" className="text-[13px] text-white/60">{ready ? 'Or replace them with a new quiz' : 'How many questions?'}</p>
+          <div role="group" aria-labelledby="quiz-size" className="mt-2.5 grid grid-cols-3 gap-2">
+            {QUIZ_SIZES.map((size) => (
+              <button
+                key={size}
+                type="button"
+                disabled={disabled}
+                aria-label={`Create ${size} questions`}
+                onClick={() => onCreate(size)}
+                className="h-11 cursor-pointer rounded-full border border-line text-[15px] text-white/85 outline-none transition duration-300 hover:border-lilac/70 hover:bg-glow/20 hover:text-white hover:shadow-[0_0_24px_-6px_rgb(106_69_255/0.8)] focus-visible:border-lilac focus-visible:bg-glow/20 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {size}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function SidebarRight({ files, selectedFileIds, generating, panel, onGenerate, onOpen, onClose, onDelete }) {
+  const [choosing, setChoosing] = useState(false); // the quiz size
+  const [size, setSize] = useState(null); // of the quiz being made
+
   // Results are stored per source: show the first selected one, or the newest.
   const file = files.find((f) => f.id === selectedFileIds[0]) ?? files[0];
   const opened = panel && files.find((f) => f.id === panel.fileId);
@@ -43,11 +80,16 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
         {TOOLS.map(({ type, label, icon: Icon, about }) => {
           const result = saved(type, file);
           const busy = generating === type;
+          const quiz = type === 'quiz';
+          const expanded = quiz && choosing && !busy && Boolean(file);
           return (
-            <li key={type} className="group relative rounded-2xl transition-colors duration-300 hover:bg-white/4">
+            <li key={type} className={`group rounded-2xl transition-colors duration-300 hover:bg-white/4 ${expanded ? 'bg-white/4' : ''}`}>
+              <div className="relative">
               <button
                 type="button"
-                onClick={() => (result ? onOpen(type, file.id) : onGenerate(type))}
+                aria-expanded={quiz ? expanded : undefined}
+                aria-controls={quiz ? 'quiz-choice' : undefined}
+                onClick={() => (quiz ? setChoosing(!choosing) : result ? onOpen(type, file.id) : onGenerate(type))}
                 disabled={busy || !file || (Boolean(generating) && !result)}
                 className="flex w-full cursor-pointer items-center gap-4 rounded-2xl py-3.5 pl-3 pr-12 text-left outline-none transition-opacity duration-500 focus-visible:outline-2 focus-visible:outline-lilac disabled:cursor-not-allowed"
               >
@@ -57,7 +99,7 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
                 <span className="min-w-0">
                   <span className={`block text-[15px] ${file ? 'text-white' : 'text-white/55'}`}>{label}</span>
                   <span role={busy ? 'status' : undefined} className="mt-0.5 block truncate text-[13px] text-white/55">
-                    {busy ? 'Creating…' : result ? `${result.detail}, ${ago(result.when)}` : about}
+                    {busy ? (quiz && size ? `Creating ${size} questions…` : 'Creating…') : result ? `${result.detail}, ${ago(result.when)}` : about}
                   </span>
                 </span>
               </button>
@@ -65,15 +107,26 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
                 <span className="absolute right-2 top-1/2 flex -translate-y-1/2">
                   {result ? (
                     <span className="flex bg-[#0b0a18] opacity-0 transition-opacity duration-300 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100 rounded-full">
-                      <IconButton label={`Make new ${label.toLowerCase()}`} onClick={() => onGenerate(type)} disabled={Boolean(generating)}><RefreshCw className="size-4" /></IconButton>
+                      {!quiz && <IconButton label={`Make new ${label.toLowerCase()}`} onClick={() => onGenerate(type)} disabled={Boolean(generating)}><RefreshCw className="size-4" /></IconButton>}
                       <IconButton label={`Delete ${label.toLowerCase()}`} danger onClick={() => onDelete(type, file.id)}><Trash2 className="size-4" /></IconButton>
                     </span>
                   ) : (
-                    <Plus aria-hidden="true" className="pointer-events-none mr-2.5 size-4 text-white/40 transition duration-300 group-hover:text-white" />
+                    <Plus aria-hidden="true" className={`pointer-events-none mr-2.5 size-4 text-white/40 transition duration-300 group-hover:text-white ${expanded ? 'rotate-45' : ''}`} />
                   )}
                 </span>
               )}
-              {result && !busy && <ArrowUpRight aria-hidden="true" className="pointer-events-none absolute right-4.5 top-1/2 size-4 -translate-y-1/2 text-white/40 transition-opacity duration-300 group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:hidden" />}
+              {result && !busy && !quiz && <ArrowUpRight aria-hidden="true" className="pointer-events-none absolute right-4.5 top-1/2 size-4 -translate-y-1/2 text-white/40 transition-opacity duration-300 group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:hidden" />}
+              {result && !busy && quiz && <ChevronDown aria-hidden="true" className={`pointer-events-none absolute right-4.5 top-1/2 size-4 -translate-y-1/2 text-white/40 transition duration-300 group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:hidden ${expanded ? 'rotate-180' : ''}`} />}
+              </div>
+              {quiz && (
+                <QuizChoice
+                  open={expanded}
+                  ready={file?.quiz?.length ?? 0}
+                  disabled={Boolean(generating)}
+                  onOpen={() => { setChoosing(false); onOpen('quiz', file.id); }}
+                  onCreate={(count) => { setChoosing(false); setSize(count); onGenerate('quiz', count); }}
+                />
+              )}
             </li>
           );
         })}
