@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { BookOpenText, Check, FileText, Layers, ListChecks, MessageCircle, Quote } from 'lucide-react';
-import Logo from '@/components/brand/Logo';
+import { BookOpenText, Check, Layers, ListChecks, MessageCircle, Quote } from 'lucide-react';
 import Globe from '@/components/space/Globe';
 import HeroScene from '@/components/space/HeroScene';
 import { Comet, Eclipse } from '@/components/space/scenes';
@@ -183,7 +182,7 @@ function Callout({ side, value, label }) {
 
 export function FinalCall() {
   return (
-    <section className="relative overflow-hidden pt-24">
+    <section className="relative overflow-hidden pt-24 [mask-image:linear-gradient(#000_calc(100%-170px),transparent)]">
       <GridFloor className="h-[330px]" />
       <div className="relative z-10 flex flex-col items-center px-4 text-center">
         <Rise><h2 className={`${HEADING} max-w-[44rem]`}>Got a chapter to finish tonight?</h2></Rise>
@@ -191,38 +190,5 @@ export function FinalCall() {
         <Rise delay={0.25} className="mt-12"><Phone className="mx-auto text-left" /></Rise>
       </div>
     </section>
-  );
-}
-
-export function Footer({ signedIn }) {
-  return (
-    <footer className="relative z-10 bg-void px-4 py-14">
-      <div className="mx-auto grid max-w-[1136px] gap-10 md:grid-cols-[1fr_auto]">
-        <div className="max-w-xl">
-          <Logo className="text-lg" />
-          <p className="mt-5 flex gap-3 text-[13px] leading-relaxed text-white/60">
-            <FileText className="mt-0.5 size-4 shrink-0 text-lilac" />
-            To write answers, Cognote sends text from your PDFs to Groq and Google Gemini. Google may use it to improve its products, so please don’t add confidential documents. Cognote is for adults aged 18 and over, and its answers can be wrong.
-          </p>
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 content-start gap-x-14 gap-y-3 text-sm text-white/75">
-          <a href="#how-it-works" className="hover:text-lilac">How it works</a>
-          <a href="#citations" className="hover:text-lilac">Citations</a>
-          <a href="#study-tools" className="hover:text-lilac">Study tools</a>
-          <a href="#languages" className="hover:text-lilac">Languages</a>
-          {signedIn ? (
-            <>
-              <Link href="/notebooks" className="hover:text-lilac">My notebooks</Link>
-              <Link href="/profile" className="hover:text-lilac">Profile</Link>
-            </>
-          ) : (
-            <>
-              <Link href="/auth" className="hover:text-lilac">Log in</Link>
-              <Link href={SIGN_UP} className="hover:text-lilac">Sign up</Link>
-            </>
-          )}
-        </nav>
-      </div>
-    </footer>
   );
 }

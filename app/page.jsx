@@ -2,8 +2,9 @@ import { cookies } from 'next/headers';
 import SmoothScroll from '@/components/SmoothScroll';
 import { currentUser } from '@/lib/server/api';
 import { SESSION_COOKIE } from '@/lib/session';
+import Footer from './_landing/Footer';
 import Nav from './_landing/Nav';
-import { Citations, FinalCall, Footer, Hero, HowItWorks, Languages, StudyTools } from './_landing/sections';
+import { Citations, FinalCall, Hero, HowItWorks, Languages, StudyTools } from './_landing/sections';
 
 async function visitor() {
   if (!(await cookies()).has(SESSION_COOKIE)) return null;
