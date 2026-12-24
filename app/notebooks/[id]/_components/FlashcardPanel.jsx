@@ -46,7 +46,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
     const currentCard = flashcards[currentIndex];
 
     return (
-        <div className={`flex flex-col bg-black p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
+        <div className={`flex flex-col bg-void p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
             {/* Header */}
             <div className="flex items-start justify-between mb-6 shrink-0">
                 <div>
@@ -92,7 +92,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
                         style={{ transformStyle: 'preserve-3d' }}
                     >
                         {/* Front */}
-                        <div className="absolute inset-0 backface-hidden bg-[#1a1a1a] rounded-3xl p-8 flex flex-col items-center justify-center text-center border border-white/5 shadow-2xl">
+                        <div className="absolute inset-0 backface-hidden bg-panel rounded-3xl p-8 flex flex-col items-center justify-center text-center border border-line shadow-2xl">
                             <h3 className="text-2xl md:text-3xl text-white font-medium leading-relaxed">
                                 {currentCard.front}
                             </h3>
@@ -103,7 +103,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
 
                         {/* Back */}
                         <div
-                            className="absolute inset-0 backface-hidden bg-[#111] rounded-3xl p-8 flex flex-col items-center justify-center text-center border border-blue-500/20 shadow-2xl shadow-blue-900/10"
+                            className="absolute inset-0 backface-hidden bg-panel-high rounded-3xl p-8 flex flex-col items-center justify-center text-center border border-glow/20 shadow-2xl shadow-glow/10"
                             style={{ transform: 'rotateY(180deg)' }}
                         >
                             <p className="text-lg md:text-xl text-white/90 leading-relaxed font-light">
@@ -137,7 +137,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
 
                     <div className="h-1 w-32 bg-white/10 rounded-full overflow-hidden">
                         <div
-                            className="h-full bg-blue-500 transition-all duration-300"
+                            className="h-full bg-glow transition-all duration-300"
                             style={{ width: `${((currentIndex + 1) / flashcards.length) * 100}%` }}
                         />
                     </div>

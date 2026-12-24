@@ -11,7 +11,7 @@ export default function Answer({ content, citations, onCite }) {
     byNumber.has(n) ? `[${n}](${PREFIX}${n})` : match,
   );
   return (
-    <div className="space-y-3 text-sm leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_pre]:overflow-x-auto [&_pre]:bg-white/5 [&_pre]:p-3 [&_pre]:rounded-lg [&_table]:block [&_table]:overflow-x-auto [&_th]:text-left [&_th]:p-2 [&_td]:p-2 [&_td]:border-t [&_td]:border-white/10">
+    <div className="space-y-3 text-sm leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_pre]:overflow-x-auto [&_pre]:bg-white/5 [&_pre]:p-3 [&_pre]:rounded-lg [&_table]:block [&_table]:overflow-x-auto [&_th]:text-left [&_th]:p-2 [&_td]:p-2 [&_td]:border-t [&_td]:border-line">
       <Markdown
         remarkPlugins={[remarkGfm]}
         disallowedElements={['img']} // an image address in an answer could send data to another site
@@ -26,7 +26,7 @@ export default function Answer({ content, citations, onCite }) {
                 onClick={() => onCite(citation)}
                 title={label}
                 aria-label={`Open source ${citation.n}: ${label}`}
-                className="mx-0.5 inline-flex min-w-5 h-5 px-1 items-center justify-center rounded bg-blue-500/20 text-blue-300 hover:bg-blue-500/40 text-xs font-medium align-text-bottom"
+                className="mx-0.5 inline-flex min-w-5 h-5 px-1 items-center justify-center rounded bg-glow/20 text-lilac hover:bg-glow/40 text-xs font-medium align-text-bottom"
               >
                 {children}
               </button>

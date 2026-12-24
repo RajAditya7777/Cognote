@@ -1,39 +1,15 @@
 'use client';
+
 import { useEffect } from 'react';
-import { usePathname } from 'next/navigation';
 import Lenis from 'lenis';
 
+/** Gentle momentum scrolling for the landing page. */
 export default function SmoothScroll({ children }) {
-    const pathname = usePathname();
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const lenis = new Lenis({ duration: 1.2, anchors: true, autoRaf: true });
+    return () => lenis.destroy();
+  }, []);
 
-    useEffect(() => {
-        // Disable smooth scroll on dashboard page to allow native chat scrolling
-        if (pathname === '/dashboard') {
-            return;
-        }
-
-        const lenis = new Lenis({
-            duration: 1.2,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            direction: 'vertical',
-            gestureDirection: 'vertical',
-            smooth: true,
-            mouseMultiplier: 1,
-            smoothTouch: false,
-            touchMultiplier: 2,
-        });
-
-        function raf(time) {
-            lenis.raf(time);
-            requestAnimationFrame(raf);
-        }
-
-        requestAnimationFrame(raf);
-
-        return () => {
-            lenis.destroy();
-        };
-    }, [pathname]);
-
-    return <>{children}</>;
+  return children;
 }

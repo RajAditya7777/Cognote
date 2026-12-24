@@ -19,7 +19,7 @@ export default function SummaryPanel({ summary, onClose, onDelete }) {
     }
 
     return (
-        <div className={`flex flex-col bg-black p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
+        <div className={`flex flex-col bg-void p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
             {/* Header */}
             <div className="flex items-start justify-between mb-6 shrink-0">
                 <div>

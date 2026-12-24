@@ -24,7 +24,7 @@ export default function PassageDialog({ citation, onClose }) {
       onClose={onClose}
       onClick={(e) => e.target === dialogRef.current && dialogRef.current.close()}
       aria-label={citation.filename}
-      className="m-auto w-full max-w-2xl rounded-2xl border border-white/10 bg-[#1a1a1a] text-white backdrop:bg-black/70"
+      className="m-auto w-full max-w-2xl rounded-2xl border border-line bg-panel text-white backdrop:bg-black/70"
     >
       <div className="flex max-h-[80vh] flex-col p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
@@ -41,7 +41,7 @@ export default function PassageDialog({ citation, onClose }) {
           {data && (
             <>
               {data.before}
-              <mark ref={markRef} className="rounded bg-blue-500/25 text-white">{data.passage}</mark>
+              <mark ref={markRef} className="rounded bg-glow/25 text-white">{data.passage}</mark>
               {data.after}
             </>
           )}

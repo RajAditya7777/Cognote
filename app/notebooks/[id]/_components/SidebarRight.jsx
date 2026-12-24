@@ -35,7 +35,7 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
     const panelProps = panel && { onClose, onDelete: () => onDelete(panel.type, panel.fileId) };
 
     return (
-        <div className="w-full bg-black flex flex-col h-full shrink-0 relative overflow-hidden">
+        <div className="w-full bg-void flex flex-col h-full shrink-0 relative overflow-hidden">
             {panelFile && panel.type === 'quiz' ? (
                 <QuizPanel key={panelFile.quiz[0]?.id} quiz={{ title: 'Quiz', questions: panelFile.quiz }} {...panelProps} />
             ) : panelFile && panel.type === 'flashcards' ? (
@@ -55,9 +55,9 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
                                 key={feature.type}
                                 onClick={() => onGenerate(feature.type)}
                                 disabled={Boolean(generating) || files.length === 0}
-                                className="bg-white/5 hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-2xl p-4 cursor-pointer flex flex-col justify-between h-24 text-left group"
+                                className="bg-[linear-gradient(150deg,#0b0820_30%,#1a0c7a)] border border-line hover:border-lilac/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-2xl p-4 cursor-pointer flex flex-col justify-between h-24 text-left group last:col-span-2"
                             >
-                                <feature.icon className="w-5 h-5 text-white/70 group-hover:text-blue-400 transition-colors" />
+                                <feature.icon className="w-5 h-5 text-white/70 group-hover:text-lilac transition-colors" />
                                 <span className="text-white/90 text-sm font-medium">{feature.label}</span>
                             </button>
                         ))}
@@ -65,18 +65,18 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
 
                     {(generating || items.length > 0) && (
                         <div className="px-4 flex-1 overflow-y-auto min-h-0">
-                            <h3 className="text-white/50 text-xs font-medium uppercase tracking-wider mb-4 sticky top-0 bg-black py-2 z-10">Generated Content</h3>
+                            <h3 className="text-white/50 text-xs font-medium uppercase tracking-wider mb-4 sticky top-0 bg-void py-2 z-10">Generated Content</h3>
                             <div className="space-y-3 pb-4">
                                 {generating && (
-                                    <div role="status" className="bg-[#1a1a1a] rounded-xl p-4 flex items-center gap-4 border border-white/5 animate-pulse">
+                                    <div role="status" className="bg-panel rounded-xl p-4 flex items-center gap-4 border border-line animate-pulse">
                                         <div className="p-2 bg-white/5 rounded-lg">
-                                            <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                                            <div className="w-5 h-5 border-2 border-glow border-t-transparent rounded-full animate-spin" />
                                         </div>
                                         <span className="text-white font-medium text-sm">Generating {generating}...</span>
                                     </div>
                                 )}
                                 {items.map((item) => (
-                                    <div key={item.type} className="group bg-[#1a1a1a] hover:bg-[#222] transition-colors rounded-xl flex items-center border border-transparent hover:border-white/5">
+                                    <div key={item.type} className="group bg-panel hover:bg-panel-high transition-colors rounded-xl flex items-center border border-transparent hover:border-line">
                                         <button onClick={() => onOpen(item.type, activeFile.id)} className="flex flex-1 min-w-0 items-center gap-4 p-4 text-left">
                                             <span className="p-2 bg-white/5 rounded-lg"><item.icon className="w-5 h-5 text-white/70" /></span>
                                             <span className="min-w-0">
@@ -86,7 +86,7 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
                                         </button>
                                         <button
                                             onClick={() => confirm(`Delete this ${item.title.toLowerCase()}?`) && onDelete(item.type, activeFile.id)}
-                                            className="p-2 mr-2 hover:bg-white/10 rounded-lg text-white/30 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                                            className="p-2 mr-2 hover:bg-white/10 rounded-lg text-white/30 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100"
                                             aria-label={`Delete ${item.title.toLowerCase()}`}
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -97,7 +97,7 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
                         </div>
                     )}
 
-                    <div className="mt-auto p-8 text-center shrink-0">
+                    {!generating && items.length === 0 && <div className="mt-auto p-8 text-center shrink-0">
                         <div className="w-8 h-8 mx-auto mb-3 text-white/30">
                             <LayoutGrid className="w-full h-full" />
                         </div>
@@ -105,7 +105,7 @@ export default function SidebarRight({ files, selectedFileIds, generating, panel
                         <p className="text-white/40 text-xs">
                             Add a source, then create flashcards, a summary or a quiz.
                         </p>
-                    </div>
+                    </div>}
                 </>
             )}
         </div>

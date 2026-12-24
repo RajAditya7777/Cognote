@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { Upload, ArrowRight, SlidersHorizontal, Loader2, Send, User, Bot, X, Save } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
 import { api, streamChat } from '@/lib/client-api';
@@ -92,9 +91,9 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
     };
 
     return (
-        <div className="flex-1 min-w-0 flex flex-col bg-black relative border-x border-white/10">
+        <div className="flex-1 min-w-0 flex flex-col bg-void relative border-x border-line">
             {/* Chat Header */}
-            <div className="p-4 flex items-center justify-between border-b border-white/5 shrink-0">
+            <div className="p-4 flex items-center justify-between border-b border-line shrink-0">
                 <h2 className="text-white/90 font-medium">Chat</h2>
                 <button
                     aria-label="Chat settings"
@@ -108,7 +107,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
             {/* Settings Modal */}
             {showSettings && (
                 <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#1a1a1a] border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-panel border border-line rounded-2xl w-full max-w-md p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-lg font-semibold text-white">Chat Settings</h3>
                             <button
@@ -127,7 +126,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                                 value={customPrompt}
                                 onChange={(e) => setCustomPrompt(e.target.value)}
                                 placeholder="e.g. Explain like I'm 5, or Focus on technical details..."
-                                className="w-full bg-black/50 border border-white/10 rounded-xl p-4 text-white text-sm focus:outline-none focus:border-blue-500/50 min-h-[120px] resize-none placeholder:text-white/20 leading-relaxed"
+                                className="w-full bg-void/60 border border-line rounded-xl p-4 text-white text-sm focus:outline-none focus:border-glow/50 min-h-[120px] resize-none placeholder:text-white/20 leading-relaxed"
                             />
                             <p className="text-white/30 text-xs mt-2">
                                 This instruction will be appended to all AI responses.
@@ -162,7 +161,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
             {/* Center Content - Scrollable Area */}
             <div className="flex-1 relative overflow-hidden">
                 <div
-                    className="absolute inset-0 overflow-y-auto overflow-x-hidden p-6 z-10"
+                    className="absolute inset-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 z-10"
                     ref={chatContainerRef}
                     style={{
                         scrollbarWidth: 'thin',
@@ -173,12 +172,12 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                     }}
                 >
                     {files.length === 0 && chatHistory.length === 0 ? (
-                        <div className="flex-1 flex flex-col items-center justify-center">
-                            <div className="w-16 h-16 bg-blue-600/20 rounded-full flex items-center justify-center mb-6 animate-pulse">
-                                <Upload className="w-8 h-8 text-blue-400" />
+                        <div className="flex min-h-full flex-col items-center justify-center">
+                            <div className="w-16 h-16 bg-glow/20 rounded-full flex items-center justify-center mb-6 animate-pulse">
+                                <Upload className="w-8 h-8 text-lilac" />
                             </div>
-                            <h1 className="text-3xl text-white/90 font-light mb-4 text-center tracking-tight">Add a source to get started</h1>
-                            <p className="text-white/50 text-center max-w-md mb-8">Upload a PDF to unlock AI-powered insights, summaries, and Q&A.</p>
+                            <h1 className="text-2xl sm:text-3xl text-white font-medium mb-4 text-center tracking-tight">Add a source to get started</h1>
+                            <p className="text-white/50 text-center max-w-md mb-8">Upload a PDF, then ask about it or turn it into flashcards, a quiz or a summary.</p>
 
                             <input
                                 type="file"
@@ -187,15 +186,15 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                                 accept=".pdf"
                                 onChange={handleFileSelect}
                             />
-                            <Button
-                                variant="outline"
-                                className="bg-white/5 border-white/10 text-white hover:bg-white/10 hover:border-white/20 rounded-full px-8 py-6 h-auto text-base font-medium transition-all duration-300"
+                            <button
+                    type="button"
+                                className="btn-light h-14 px-10 text-base"
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={uploading}
                             >
-                                {uploading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Upload className="w-5 h-5 mr-2" />}
+                                {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
                                 {uploading ? 'Uploading...' : 'Upload a source'}
-                            </Button>
+                            </button>
                         </div>
                     ) : (
                         <div className="space-y-8 max-w-3xl mx-auto w-full pb-20">
@@ -206,11 +205,11 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                                 </div>
                             )}
                             {chatHistory.map((msg, idx) => (
-                                <div key={idx} className={`flex gap-6 ${msg.role === 'user' ? 'flex-row-reverse' : ''} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
-                                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-lg ${msg.role === 'user' ? 'bg-white/10' : 'bg-gradient-to-br from-blue-500 to-purple-600'}`}>
+                                <div key={idx} className={`flex gap-3 sm:gap-6 ${msg.role === 'user' ? 'flex-row-reverse' : ''} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
+                                    <div className={`size-8 sm:size-10 rounded-full flex items-center justify-center shrink-0 shadow-lg ${msg.role === 'user' ? 'bg-white/10' : 'bg-gradient-to-br from-glow to-[#c04dff]'}`}>
                                         {msg.role === 'user' ? <User className="w-5 h-5 text-white" /> : <Bot className="w-6 h-6 text-white" />}
                                     </div>
-                                    <div className={`rounded-2xl p-6 min-w-0 max-w-[85%] shadow-md ${msg.role === 'user' ? 'bg-white/10 text-white' : 'bg-[#1a1a1a] border border-white/5 text-gray-200'}`}>
+                                    <div className={`rounded-2xl p-4 sm:p-6 min-w-0 max-w-[85%] shadow-md ${msg.role === 'user' ? 'bg-white/10 text-white' : 'bg-panel border border-line text-white/85'}`}>
                                         {msg.role === 'user'
                                             ? <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
                                             : <Answer content={msg.content} citations={msg.citations} onCite={onCite} />}
@@ -218,17 +217,17 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                                 </div>
                             ))}
                             {isThinking && (
-                                <div className="flex gap-6 animate-in fade-in duration-300">
-                                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shrink-0 shadow-lg">
+                                <div className="flex gap-3 sm:gap-6 animate-in fade-in duration-300">
+                                    <div className="size-8 sm:size-10 rounded-full bg-gradient-to-br from-glow to-[#c04dff] flex items-center justify-center shrink-0 shadow-lg">
                                         <Bot className="w-6 h-6 text-white" />
                                     </div>
-                                    <div className="rounded-2xl p-6 min-w-0 max-w-[85%] bg-[#1a1a1a] border border-white/5 text-gray-200 shadow-md">
+                                    <div className="rounded-2xl p-4 sm:p-6 min-w-0 max-w-[85%] bg-panel border border-line text-white/85 shadow-md">
                                         {draft ? <Answer content={draft} /> : <div className="flex items-center gap-3">
-                                        <span className="text-sm font-medium bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">Thinking</span>
+                                        <span className="text-sm font-medium bg-gradient-to-r from-glow to-[#c04dff] bg-clip-text text-transparent">Thinking</span>
                                         <div className="flex gap-1">
-                                            <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
-                                            <span className="w-1.5 h-1.5 bg-purple-400 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
-                                            <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-bounce"></span>
+                                            <span className="w-1.5 h-1.5 bg-lilac rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                                            <span className="w-1.5 h-1.5 bg-glow rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                                            <span className="w-1.5 h-1.5 bg-lilac rounded-full animate-bounce"></span>
                                         </div>
                                         </div>}
                                     </div>
@@ -240,9 +239,9 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
             </div>
 
             {/* Input Area */}
-            <div className="p-6 pb-8 max-w-4xl mx-auto w-full shrink-0 bg-black border-t border-white/5">
+            <div className="p-3 pb-4 sm:p-6 max-w-4xl mx-auto w-full shrink-0 bg-void border-t border-line">
                 {error && <p role="alert" className="text-red-300 text-sm mb-3 text-center">{error}</p>}
-                <div className="bg-white/5 rounded-full p-2 pl-6 flex items-center border border-white/10 h-16 transition-colors focus-within:border-white/20">
+                <div className="bg-white/5 rounded-full p-2 pl-6 flex items-center border border-line h-16 transition-colors focus-within:border-white/20">
                     <input
                         type="text"
                         value={message}
@@ -250,21 +249,21 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
                         onChange={(e) => setMessage(e.target.value)}
                         onKeyDown={handleKeyDown}
                         placeholder={files.length === 0 ? "Upload a source or just chat..." : "Ask a question about your sources..."}
-                        className="bg-transparent text-white placeholder:text-white/30 flex-1 min-w-0 outline-none text-lg"
+                        className="bg-transparent text-white placeholder:text-white/30 flex-1 min-w-0 outline-none text-base sm:text-lg"
                     />
                     {files.length > 0 && (
-                        <span className="text-white/30 text-sm mr-4 whitespace-nowrap">{sourceCount} source{sourceCount === 1 ? '' : 's'}</span>
+                        <span className="hidden text-white/50 text-sm mr-4 whitespace-nowrap sm:inline">{sourceCount} source{sourceCount === 1 ? '' : 's'}</span>
                     )}
                     <button
                         aria-label="Send"
                         onClick={handleSendMessage}
-                        className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${message.trim() ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-white/5 text-white/30 cursor-not-allowed'}`}
+                        className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${message.trim() ? 'bg-white text-black hover:bg-lilac' : 'bg-white/5 text-white/30 cursor-not-allowed'}`}
                         disabled={!message.trim() || isThinking}
                     >
                         {isThinking ? <Loader2 className="w-5 h-5 animate-spin" /> : (files.length === 0 ? <ArrowRight className="w-6 h-6" /> : <Send className="w-5 h-5" />)}
                     </button>
                 </div>
-                <p className="text-center text-white/30 text-xs mt-3">
+                <p className="text-center text-white/50 text-xs mt-3">
                     Cognote can be inaccurate; please double check its responses.
                 </p>
             </div>

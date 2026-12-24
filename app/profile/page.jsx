@@ -41,29 +41,29 @@ export default function ProfilePage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-black text-white flex items-center justify-center">
-                <div className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            <div className="min-h-screen bg-void text-white flex items-center justify-center">
+                <div className="w-6 h-6 border-2 border-glow border-t-transparent rounded-full animate-spin" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-black text-white font-sans">
+        <div className="min-h-screen bg-void bg-[radial-gradient(70%_420px_at_50%_0%,rgb(40_24_190/0.45),transparent)] text-white font-sans">
             <div className="max-w-2xl mx-auto p-6">
                 <div className="mb-8">
                     <Link href="/notebooks" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-4">
                         <ArrowLeft className="w-4 h-4 mr-2" />
                         Back to Notebooks
                     </Link>
-                    <h1 className="text-3xl font-bold">Profile Settings</h1>
-                    <p className="text-white/50 mt-2">Manage your account details and AI preferences.</p>
+                    <h1 className="text-3xl font-medium tracking-[-0.02em]">Your profile</h1>
+                    <p className="text-white/50 mt-2">Update the name and username on your account.</p>
                 </div>
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Personal Info Section */}
-                    <div className="bg-[#1a1a1a] rounded-2xl p-6 border border-white/5">
+                    <div className="bg-panel rounded-2xl p-6 border border-line">
                         <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
-                            <User className="w-5 h-5 text-blue-400" />
+                            <User className="w-5 h-5 text-lilac" />
                             Personal Information
                         </h2>
 
@@ -78,7 +78,7 @@ export default function ProfilePage() {
                                         type="text"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        className="w-full bg-black/50 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-blue-500/50 transition-colors"
+                                        className="w-full bg-void/60 border border-line rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-glow/50 transition-colors"
                                         placeholder="Enter your name"
                                     />
                                 </div>
@@ -94,7 +94,7 @@ export default function ProfilePage() {
                                         type="text"
                                         value={formData.username}
                                         onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                                        className="w-full bg-black/50 border border-white/10 rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-blue-500/50 transition-colors"
+                                        className="w-full bg-void/60 border border-line rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-glow/50 transition-colors"
                                         placeholder="Choose a username"
                                     />
                                 </div>
@@ -110,7 +110,7 @@ export default function ProfilePage() {
                                         type="email"
                                         value={user?.email || ""}
                                         disabled
-                                        className="w-full bg-black/30 border border-white/5 rounded-xl py-3 pl-10 pr-4 text-white/50 text-sm cursor-not-allowed"
+                                        className="w-full bg-void/40 border border-line rounded-xl py-3 pl-10 pr-4 text-white/50 text-sm cursor-not-allowed"
                                     />
                                 </div>
                                 <p className="text-white/20 text-xs mt-2">Email cannot be changed.</p>

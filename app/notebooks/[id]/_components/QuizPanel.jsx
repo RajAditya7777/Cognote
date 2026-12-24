@@ -37,7 +37,7 @@ export default function QuizPanel({ quiz, onClose, onDelete }) {
         const skipped = totalQuestions - Object.keys(selectedAnswers).length;
 
         return (
-            <div className={`flex flex-col bg-black p-6 animate-in fade-in duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
+            <div className={`flex flex-col bg-void p-6 animate-in fade-in duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
                 <div className="flex items-start justify-between mb-12">
                     <div>
                         <h2 className="text-2xl text-white font-medium mb-1">{quiz.title || 'Quiz'}</h2>
@@ -67,16 +67,16 @@ export default function QuizPanel({ quiz, onClose, onDelete }) {
                 <div className="flex-1 flex flex-col items-center justify-center text-center mb-12">
                     <h3 className="text-3xl text-white font-medium mb-8">You did it! Quiz Complete.</h3>
 
-                    <div className="grid grid-cols-3 gap-4 w-full max-w-2xl">
-                        <div className="bg-[#1a1a1a] rounded-2xl p-6 text-left">
+                    <div className="grid gap-3 w-full sm:grid-cols-3 sm:gap-4 max-w-2xl">
+                        <div className="bg-panel rounded-2xl p-6 text-left">
                             <div className="text-white/70 text-sm mb-1">Score</div>
                             <div className="text-4xl text-white font-light">{score} / {totalQuestions}</div>
                         </div>
-                        <div className="bg-[#1a1a1a] rounded-2xl p-6 text-left">
+                        <div className="bg-panel rounded-2xl p-6 text-left">
                             <div className="text-white/70 text-sm mb-1">Accuracy</div>
                             <div className="text-4xl text-white font-light">{accuracy}%</div>
                         </div>
-                        <div className="bg-[#1a1a1a] rounded-2xl p-6 text-left flex flex-col justify-center gap-1">
+                        <div className="bg-panel rounded-2xl p-6 text-left flex flex-col justify-center gap-1">
                             <div className="flex justify-between text-sm">
                                 <span className="text-white/70">Right</span>
                                 <span className="text-white">{score}</span>
@@ -155,14 +155,14 @@ export default function QuizPanel({ quiz, onClose, onDelete }) {
     };
 
     return (
-        <div className={`flex flex-col bg-black p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
+        <div className={`flex flex-col bg-void p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
             {/* Header */}
             <div className="flex items-start justify-between mb-6">
                 <div>
                     <div className="flex items-center gap-2 text-white/50 text-sm mb-2">
                         <span>Studio</span>
                         <ChevronRight className="w-4 h-4" />
-                        <span>App</span>
+                        <span>Quiz</span>
                     </div>
                     <h2 className="text-2xl text-white font-medium mb-1">{quiz.title || 'Quiz'}</h2>
                 </div>
@@ -230,10 +230,10 @@ export default function QuizPanel({ quiz, onClose, onDelete }) {
                                 // Show correct answer even if not selected
                                 containerClass += "bg-green-500/10 border-green-500";
                             } else {
-                                containerClass += "bg-white/5 border-white/10 opacity-50";
+                                containerClass += "bg-white/5 border-line opacity-50";
                             }
                         } else {
-                            containerClass += "bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20";
+                            containerClass += "bg-white/5 border-line hover:bg-white/10 hover:border-white/20";
                         }
 
                         return (
@@ -285,7 +285,7 @@ export default function QuizPanel({ quiz, onClose, onDelete }) {
             </div>
 
             {/* Navigation */}
-            <div className="flex items-center justify-between pt-6 border-t border-white/10 mt-6">
+            <div className="flex items-center justify-between pt-6 border-t border-line mt-6">
                 <button
                     onClick={handlePrevious}
                     disabled={currentQuestion === 0}
@@ -299,8 +299,8 @@ export default function QuizPanel({ quiz, onClose, onDelete }) {
                 <button
                     onClick={handleNext}
                     className={`px-6 py-3 rounded-lg font-medium transition-colors ${currentQuestion === totalQuestions - 1
-                        ? 'bg-green-600 text-white hover:bg-green-500'
-                        : 'bg-blue-600 text-white hover:bg-blue-500'
+                        ? 'bg-white text-black hover:bg-lilac'
+                        : 'bg-white text-black hover:bg-lilac'
                         }`}
                 >
                     {currentQuestion === totalQuestions - 1 ? 'Submit' : 'Next'}

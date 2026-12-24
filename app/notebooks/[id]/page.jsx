@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { X } from 'lucide-react';
+import { FileText, LayoutGrid, MessageCircle, X } from 'lucide-react';
 import { api } from '@/lib/client-api';
 import { extractPdfText } from '@/lib/pdf';
 import DashboardHeader from './_components/DashboardHeader';
@@ -11,6 +11,12 @@ import SidebarLeft from './_components/SidebarLeft';
 import SidebarRight from './_components/SidebarRight';
 import MainContent from './_components/MainContent';
 import PassageDialog from './_components/PassageDialog';
+
+const TABS = [
+  ['sources', 'Sources', FileText],
+  ['chat', 'Chat', MessageCircle],
+  ['studio', 'Studio', LayoutGrid],
+];
 
 export default function NotebookPage() {
   const { id } = useParams();
@@ -25,6 +31,7 @@ export default function NotebookPage() {
   const [panel, setPanel] = useState(null); // { type, fileId }
   const [citation, setCitation] = useState(null);
   const [sidebarWidth, setSidebarWidth] = useState(320);
+  const [tab, setTab] = useState('chat'); // on small screens, one column shows at a time
   const [isResizing, setIsResizing] = useState(false);
 
   const refresh = useCallback(
@@ -113,7 +120,7 @@ export default function NotebookPage() {
 
   if (!notebook) {
     return (
-      <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-4 text-white">
+      <div className="min-h-screen bg-void flex flex-col items-center justify-center gap-4 text-white">
         <p className="text-xl">{loadError || 'Loading...'}</p>
         {loadError && <Link href="/notebooks" className="underline text-white/70">Back to notebooks</Link>}
       </div>
@@ -121,7 +128,7 @@ export default function NotebookPage() {
   }
 
   return (
-    <div className="h-screen flex flex-col bg-black overflow-hidden font-sans">
+    <div className="h-dvh flex flex-col bg-void overflow-hidden font-sans">
       {citation && <PassageDialog key={citation.chunkId} citation={citation} onClose={() => setCitation(null)} />}
       <DashboardHeader user={user} notebook={notebook} onRename={rename} />
       {error && (
@@ -132,6 +139,7 @@ export default function NotebookPage() {
       )}
       <div className="flex-1 flex overflow-hidden">
         <SidebarLeft
+          className={tab === 'sources' ? 'flex' : 'hidden lg:flex'}
           files={files}
           uploading={uploading}
           onUpload={upload}
@@ -141,7 +149,7 @@ export default function NotebookPage() {
             setSelectedFileIds((ids) => (ids.includes(fileId) ? ids.filter((x) => x !== fileId) : [...ids, fileId]))
           }
         />
-        <div className="flex-1 flex min-w-0 overflow-hidden">
+        <div className={`flex-1 min-w-0 overflow-hidden ${tab === 'chat' ? 'flex' : 'hidden lg:flex'}`}>
           <MainContent
             notebookId={id}
             files={files}
@@ -152,12 +160,12 @@ export default function NotebookPage() {
           />
         </div>
         <div
-          className={`w-1 bg-white/10 hover:bg-blue-500 cursor-col-resize transition-colors z-50 flex items-center justify-center group ${isResizing ? 'bg-blue-500' : ''}`}
+          className={`hidden w-1 bg-white/10 hover:bg-glow cursor-col-resize transition-colors z-20 lg:flex items-center justify-center group ${isResizing ? 'bg-glow' : ''}`}
           onMouseDown={(e) => { e.preventDefault(); setIsResizing(true); }}
         >
           <div className="h-8 w-1 bg-white/20 rounded-full group-hover:bg-white/50" />
         </div>
-        <div style={{ width: sidebarWidth }} className="shrink-0 flex flex-col h-full bg-black border-l border-white/10">
+        <div style={{ '--studio': `${sidebarWidth}px` }} className={`w-full shrink-0 flex-col h-full bg-void border-line lg:w-(--studio) lg:border-l ${tab === 'studio' ? 'flex' : 'hidden lg:flex'}`}>
           <SidebarRight
             files={files}
             selectedFileIds={selectedFileIds}
@@ -170,6 +178,18 @@ export default function NotebookPage() {
           />
         </div>
       </div>
+      <nav aria-label="Notebook sections" className="grid shrink-0 grid-cols-3 border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {TABS.map(([key, label, Icon]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            aria-current={tab === key ? 'page' : undefined}
+            className={`grid h-16 place-content-center justify-items-center gap-1 text-xs ${tab === key ? 'text-lilac' : 'text-white/55'}`}
+          >
+            <Icon className="size-5" />{label}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

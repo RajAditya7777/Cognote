@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { LogOut, User, ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import Logo from '@/components/brand/Logo';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { logout } from '@/lib/client-api';
@@ -16,11 +17,9 @@ export default function DashboardHeader({ user, notebook, onRename }) {
     };
 
     return (
-        <header className="h-16 border-b border-white/10 bg-black flex items-center justify-between px-4 shrink-0">
-            <div className="flex items-center gap-4">
-                <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center">
-                    <div className="w-4 h-4 bg-black rounded-full" />
-                </div>
+        <header className="h-16 border-b border-line bg-void flex items-center justify-between px-4 shrink-0">
+            <div className="flex min-w-0 items-center gap-3">
+                <Link href="/notebooks" aria-label="All notebooks" className="shrink-0"><Logo word={false} className="text-lg" /></Link>
                 {draft !== null ? (
                     <input
                         type="text"
@@ -34,12 +33,12 @@ export default function DashboardHeader({ user, notebook, onRename }) {
                             if (e.key === 'Escape') setDraft(null);
                         }}
                         autoFocus
-                        className="bg-transparent text-white text-lg font-medium outline-none border-b border-white/20 pb-0.5 w-64"
+                        className="bg-transparent text-white text-lg font-medium outline-none border-b border-white/20 pb-0.5 w-full max-w-64"
                     />
                 ) : (
                     <button
                         onClick={() => setDraft(notebook.title)}
-                        className="text-white text-lg font-medium cursor-text hover:bg-white/5 px-2 py-1 rounded transition-colors"
+                        className="text-white text-lg font-medium cursor-text truncate hover:bg-white/5 px-2 py-1 rounded transition-colors"
                         title="Click to rename"
                     >
                         {notebook.title}
@@ -47,37 +46,33 @@ export default function DashboardHeader({ user, notebook, onRename }) {
                 )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                 <Button
                     variant="outline"
                     className="bg-white/5 text-white hover:bg-white/10 rounded-full h-9 px-4 text-sm font-medium border border-white/20"
                     onClick={() => router.push('/notebooks')}
                 >
-                    <ChevronLeft className="w-4 h-4 mr-2" />
-                    Back to Notebooks
+                    <ChevronLeft className="w-4 h-4" />
+                    <span className="sr-only sm:not-sr-only">Notebooks</span>
                 </Button>
 
                 <Button
                     variant="outline"
-                    className="bg-red-500/10 text-red-500 hover:bg-red-500/20 border-red-500/30 rounded-full h-9 px-4 text-sm font-medium"
+                    className="bg-white/5 text-white hover:bg-white/10 border-white/20 rounded-full h-9 px-4 text-sm font-medium"
                     onClick={logout}
                 >
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Logout
+                    <LogOut className="w-4 h-4" />
+                    <span className="sr-only sm:not-sr-only">Log out</span>
                 </Button>
-
-                <div className="h-6 w-[1px] bg-white/20 mx-1" />
-
-
 
                 <div className="flex items-center gap-4">
 
-                    <Link href="/profile" className="flex items-center gap-3 pl-4 border-l border-white/10 hover:opacity-80 transition-opacity">
-                        <div className="text-right hidden sm:block">
+                    <Link href="/profile" aria-label="Your profile" className="flex items-center gap-3 sm:pl-4 sm:border-l border-line hover:opacity-80 transition-opacity">
+                        <div className="text-right hidden md:block">
                             <p className="text-sm font-medium text-white">{user?.name || 'User'}</p>
                             <p className="text-xs text-white/50">{user?.email}</p>
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-purple-500 flex items-center justify-center text-xs font-medium border border-white/10">
+                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-glow to-[#c04dff] flex items-center justify-center text-xs font-medium border border-line">
                             {user?.name?.[0] || <User className="w-4 h-4" />}
                         </div>
                     </Link>
