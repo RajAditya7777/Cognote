@@ -90,7 +90,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
             {files.length === 0 ? (
               <>
                 <h2 className="rise text-balance text-[clamp(1.9rem,3.6vw,2.9rem)] font-medium leading-tight tracking-[-0.03em] text-white">What are you studying?</h2>
-                <p className="rise mt-4 max-w-sm leading-relaxed text-white/65 [animation-delay:0.08s]">Drop a PDF anywhere on this page, or choose one. Then ask it anything.</p>
+                <p className="rise mt-4 max-w-sm leading-relaxed text-white/65 [animation-delay:0.08s]"><span className="touch:hidden">Drop a PDF anywhere on this page, or choose one.</span><span className="hidden touch:inline">Choose a PDF from your phone or tablet.</span> Then ask it anything.</p>
                 <button type="button" onClick={onPick} disabled={Boolean(uploading)} className="rise btn-light mt-8 h-13 px-9 [animation-delay:0.16s]">{uploading ? 'Reading your PDF…' : 'Choose a PDF'}</button>
                 <p className="rise mt-7 max-w-md text-xs leading-relaxed text-white/55 [animation-delay:0.24s]">Sources go to Groq and Google Gemini to create answers. Google may use them to improve its products, so leave out confidential files.</p>
               </>
@@ -153,7 +153,7 @@ export default function MainContent({ notebookId, files, selectedFileIds, upload
             <ArrowUp className="size-[18px]" />
           </button>
         </form>
-        <p className="mt-2.5 text-center text-xs text-white/50">Cognote can make mistakes, so check the sources.</p>
+        <p className="mt-2.5 text-center text-xs text-white/50 touch-flat:hidden">Cognote can make mistakes, so check the sources.</p>
       </div>
     </section>
   );

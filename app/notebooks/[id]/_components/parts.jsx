@@ -21,7 +21,7 @@ export function IconButton({ label, danger = false, className = '', children, ..
 export function StudyPanel({ title, actions, onClose, onDelete, children }) {
   const [full, setFull] = useState(false);
   return (
-    <section aria-label={title} className={`panel-in flex flex-col px-5 pb-5 ${full ? 'fixed inset-0 z-50 bg-void' : 'absolute inset-0'}`}>
+    <section aria-label={title} className={`panel-in flex flex-col px-5 pb-5 ${full ? 'fixed inset-0 z-50 bg-void' : 'absolute inset-0 touch-flat:fixed touch-flat:z-50 touch-flat:bg-void'}`}>
       <div className="flex h-12 shrink-0 items-center justify-between">
         <h2 className="text-[17px] font-medium text-white">{title}</h2>
         <div className="-mr-2 flex">
@@ -35,7 +35,7 @@ export function StudyPanel({ title, actions, onClose, onDelete, children }) {
           <IconButton label="Close" onClick={onClose}><X className="size-[18px]" /></IconButton>
         </div>
       </div>
-      <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col pt-4 ${full ? 'max-w-2xl' : ''}`}>{children}</div>
+      <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col pt-4 touch-flat:pt-1 ${full ? 'max-w-2xl' : ''}`}>{children}</div>
     </section>
   );
 }

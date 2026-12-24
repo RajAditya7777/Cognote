@@ -5,7 +5,7 @@ import { ArrowLeft, Save, User, Mail, AtSign, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { api } from '@/lib/client-api';
 
-const inputClass = "w-full bg-void/60 border border-line rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-glow/50 transition-colors";
+const inputClass = "w-full bg-void/60 border border-line rounded-xl py-3 px-4 text-white text-sm touch:text-base focus:outline-none focus:border-glow/50 transition-colors";
 
 function PasswordSection({ user, onSaved }) {
     const [saving, setSaving] = useState(false);
@@ -110,7 +110,7 @@ export default function ProfilePage() {
         <div className="min-h-screen bg-void bg-[radial-gradient(70%_420px_at_50%_0%,rgb(40_24_190/0.45),transparent)] text-white font-sans">
             <div className="max-w-2xl mx-auto p-6">
                 <div className="mb-8">
-                    <Link href="/notebooks" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-4">
+                    <Link href="/notebooks" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-4 touch:-my-2 touch:mb-2 touch:py-2.5">
                         <ArrowLeft className="w-4 h-4 mr-2" />
                         Back to Notebooks
                     </Link>
@@ -137,7 +137,7 @@ export default function ProfilePage() {
                                         type="text"
                                         value={formData.name}
                                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                        className="w-full bg-void/60 border border-line rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-glow/50 transition-colors"
+                                        className="w-full bg-void/60 border border-line rounded-xl py-3 pl-10 pr-4 text-white text-sm touch:text-base focus:outline-none focus:border-glow/50 transition-colors"
                                         placeholder="Enter your name"
                                     />
                                 </div>
@@ -153,7 +153,7 @@ export default function ProfilePage() {
                                         type="text"
                                         value={formData.username}
                                         onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                                        className="w-full bg-void/60 border border-line rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-glow/50 transition-colors"
+                                        className="w-full bg-void/60 border border-line rounded-xl py-3 pl-10 pr-4 text-white text-sm touch:text-base focus:outline-none focus:border-glow/50 transition-colors"
                                         placeholder="Choose a username"
                                     />
                                 </div>
@@ -169,10 +169,10 @@ export default function ProfilePage() {
                                         type="email"
                                         value={user?.email || ""}
                                         disabled
-                                        className="w-full bg-void/40 border border-line rounded-xl py-3 pl-10 pr-4 text-white/50 text-sm cursor-not-allowed"
+                                        className="w-full bg-void/40 border border-line rounded-xl py-3 pl-10 pr-4 text-white/50 text-sm touch:text-base cursor-not-allowed"
                                     />
                                 </div>
-                                <p className="text-white/20 text-xs mt-2">Email cannot be changed.</p>
+                                <p className="text-white/20 touch:text-white/55 text-xs mt-2">Email cannot be changed.</p>
                             </div>
                         </div>
                     </div>

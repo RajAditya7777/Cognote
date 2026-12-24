@@ -121,7 +121,7 @@ export default function AuthCard({ initialMode = 'login', initialError = '', goo
 
   return (
     <main className="grid min-h-svh bg-black lg:grid-cols-[55fr_45fr] lg:p-3">
-      <section className="aurora relative flex min-h-[260px] flex-col items-center justify-end overflow-hidden rounded-b-[2rem] px-6 pb-8 pt-24 text-center lg:min-h-0 lg:rounded-[2rem] lg:pb-[7%]">
+      <section className="aurora relative flex min-h-[260px] flex-col items-center justify-end overflow-hidden rounded-b-[2rem] px-6 pb-8 pt-24 text-center max-sm:min-h-0 max-sm:pb-7 max-sm:pt-12 touch-flat:min-h-0 touch-flat:pb-5 touch-flat:pt-6 lg:min-h-0 lg:rounded-[2rem] lg:pb-[7%]">
         <div className="relative z-10 flex w-full max-w-[354px] flex-col items-center">
           <Link href="/" aria-label="Cognote home"><Logo className="text-lg" /></Link>
           <p className="mt-5 text-[clamp(1.9rem,3vw,2.6rem)] font-medium leading-tight tracking-[-0.02em] text-white lg:mt-8">{copy.welcome}</p>
@@ -137,7 +137,7 @@ export default function AuthCard({ initialMode = 'login', initialError = '', goo
         </div>
       </section>
 
-      <section className="flex items-center justify-center px-5 py-10 sm:px-10">
+      <section className="flex items-center justify-center px-5 py-10 max-sm:pt-8 touch-flat:pt-6 sm:px-10">
         <div className="w-full max-w-[440px]">
           <h1 className="text-center text-3xl font-medium tracking-[-0.02em] text-white">{copy.title}</h1>
           <p className="mt-3 text-center text-white/70">{copy.subtitle}</p>
@@ -150,18 +150,18 @@ export default function AuthCard({ initialMode = 'login', initialError = '', goo
                 type="button"
                 onClick={() => openGoogle()}
                 disabled={loading}
-                className={`${googleError ? 'mt-4' : 'mt-10'} flex h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] font-medium text-[#e3e3e3] transition hover:bg-[#1e1f20] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lilac disabled:opacity-60`}
+                className={`${googleError ? 'mt-4' : 'mt-10 max-sm:mt-7'} flex h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] font-medium text-[#e3e3e3] transition hover:bg-[#1e1f20] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lilac disabled:opacity-60`}
               >
                 <span className="grid size-8 place-items-center rounded-full bg-white"><GoogleLogo /></span>
                 Continue with Google
               </button>
-              <div className="mt-8 flex items-center gap-4 text-sm text-white/60">
+              <div className="mt-8 flex items-center gap-4 text-sm text-white/60 max-sm:mt-6">
                 <span className="h-px flex-1 bg-white/15" />or<span className="h-px flex-1 bg-white/15" />
               </div>
             </>
           )}
 
-          <form key={mode} onSubmit={submit} className={`space-y-6 ${google ? 'mt-8' : 'mt-10'}`}>
+          <form key={mode} onSubmit={submit} className={`space-y-6 ${google ? 'mt-8 max-sm:mt-6' : 'mt-10'}`}>
             {signUp && (
               <div className="grid grid-cols-2 gap-4">
                 <Field label="First name" name="firstName" autoComplete="given-name" maxLength={40} placeholder="Asha" />
@@ -199,7 +199,7 @@ export default function AuthCard({ initialMode = 'login', initialError = '', goo
 
           <p className="mt-8 text-center text-white/70">
             {copy.question}{' '}
-            <button type="button" onClick={() => { setMode(signUp ? 'login' : 'register'); setError(''); setGoogleError(''); }} className="cursor-pointer font-medium text-white hover:underline">
+            <button type="button" onClick={() => { setMode(signUp ? 'login' : 'register'); setError(''); setGoogleError(''); }} className="cursor-pointer font-medium text-white touch:-my-2 touch:py-2 hover:underline">
               {copy.other}
             </button>
           </p>

@@ -50,14 +50,14 @@ function Latest({ notebook, creating, onCreate, onDelete }) {
   const href = `/notebooks/${notebook.id}`;
   const count = notebook._count.files;
   return (
-    <section data-planet aria-label="Latest notebook" className="relative mx-auto grid max-w-[1136px] grid-cols-[minmax(0,1fr)] items-center lg:min-h-[640px] lg:grid-cols-[1fr_1.12fr]">
-      <div className="relative z-10 order-2 -mt-6 text-center lg:order-1 lg:mt-0 lg:text-left">
+    <section data-planet aria-label="Latest notebook" className="relative mx-auto grid max-w-[1136px] grid-cols-[minmax(0,1fr)] items-center touch-flat:grid-cols-2 lg:min-h-[640px] lg:grid-cols-[1fr_1.12fr]">
+      <div className="relative z-10 order-2 -mt-6 text-center touch-flat:order-1 touch-flat:mt-0 touch-flat:text-left lg:order-1 lg:mt-0 lg:text-left">
         <p className="hero-in text-sm text-lilac [animation-delay:0.5s]">Pick up where you stopped</p>
         <h2 className="hero-in mt-3 line-clamp-3 break-words pb-1 text-[clamp(2.2rem,5vw,4.1rem)] font-medium leading-[1.06] tracking-[-0.03em] [animation-delay:0.6s]">{notebook.title}</h2>
         <p className="hero-in mt-5 text-white/65 [animation-delay:0.7s]">
           {count ? `${sources(count)} in orbit` : 'Add a PDF and it gets its first moon'} <span aria-hidden="true" className="px-1.5 text-white/30">/</span> {ago(notebook.updatedAt)}
         </p>
-        <div className="hero-in mt-9 flex flex-wrap items-center justify-center gap-2 [animation-delay:0.8s] sm:gap-3 lg:justify-start">
+        <div className="hero-in mt-9 flex flex-wrap items-center justify-center gap-2 [animation-delay:0.8s] touch-flat:mt-5 touch-flat:justify-start sm:gap-3 lg:justify-start">
           <Link href={href} onClick={(e) => flyIn(e, href)} className="btn-light h-14 px-6 sm:px-10">Open notebook</Link>
           <button type="button" onClick={onCreate} disabled={creating} className="flex h-14 cursor-pointer items-center gap-2 rounded-full border border-line px-5 text-white/85 sm:px-7 transition-colors hover:border-lilac/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lilac disabled:opacity-60">
             <Plus className="size-4" />New
@@ -69,7 +69,7 @@ function Latest({ notebook, creating, onCreate, onDelete }) {
         initial={{ opacity: 0, y: 90, scale: 0.86 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 1.8, ease: EASE }}
-        className="order-1 ml-[calc(50%-min(59vw,220px))] w-[min(118vw,440px)] lg:order-2 lg:-mr-24 lg:ml-0 lg:w-[740px] lg:max-w-[58vw]"
+        className="order-1 ml-[calc(50%-min(59vw,220px))] w-[min(118vw,440px)] touch-flat:order-2 touch-flat:mx-auto touch-flat:w-[min(100%,78svh)] lg:order-2 lg:-mr-24 lg:ml-0 lg:w-[740px] lg:max-w-[58vw]"
       >
         <Planet id={notebook.id} moons={count} delay={0.35} spinnable className="w-full" />
       </motion.div>
@@ -199,7 +199,7 @@ export default function NotebooksPage() {
                 <label className="relative block w-full sm:w-72">
                   <span className="sr-only">Search notebooks</span>
                   <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-white/55" />
-                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notebooks" className="h-11 w-full rounded-full border border-line bg-white/5 pl-11 pr-4 text-base outline-none transition-colors placeholder:text-white/50 focus:border-glow sm:text-sm" />
+                  <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search notebooks" className="h-11 w-full rounded-full border border-line bg-white/5 pl-11 pr-4 text-base outline-none transition-colors placeholder:text-white/50 focus:border-glow sm:text-sm touch:text-base" />
                 </label>
               </div>
               <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-8 lg:[&>li:nth-child(even)]:top-9">

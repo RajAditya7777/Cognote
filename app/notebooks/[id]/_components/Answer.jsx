@@ -26,7 +26,7 @@ export default function Answer({ content, citations, onCite }) {
                 onClick={() => onCite(citation)}
                 title={label}
                 aria-label={`Open source ${citation.n}: ${label}`}
-                className="mx-0.5 inline-flex min-w-5 h-5 px-1 items-center justify-center rounded bg-glow/20 text-lilac hover:bg-glow/40 text-xs font-medium align-text-bottom"
+                className="relative mx-0.5 inline-flex touch:after:absolute touch:after:-inset-2.5 touch:after:content-[''] min-w-5 h-5 px-1 items-center justify-center rounded bg-glow/20 text-lilac hover:bg-glow/40 text-xs font-medium align-text-bottom"
               >
                 {children}
               </button>

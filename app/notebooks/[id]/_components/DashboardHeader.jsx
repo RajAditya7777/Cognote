@@ -13,7 +13,7 @@ export default function DashboardHeader({ user, notebook, onRename }) {
   };
 
   return (
-    <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-4 px-3 sm:px-5">
+    <header className="relative z-30 flex h-16 shrink-0 touch-flat:h-12 items-center justify-between gap-4 px-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-1">
         <Link href="/notebooks" aria-label="All notebooks" title="All notebooks" className="group grid size-10 shrink-0 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">
           <ChevronLeft className="size-5 transition-transform duration-300 group-hover:-translate-x-0.5" />
@@ -35,7 +35,7 @@ export default function DashboardHeader({ user, notebook, onRename }) {
           />
         ) : (
           <h1 className="min-w-0">
-            <button type="button" onClick={() => setDraft(notebook.title)} title="Rename" className="block max-w-full cursor-text truncate rounded-lg px-2 py-1 text-[17px] font-medium text-white transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-lilac">
+            <button type="button" onClick={() => setDraft(notebook.title)} title="Rename" className="block max-w-full cursor-text truncate rounded-lg px-2 py-1 touch:py-2 text-[17px] font-medium text-white transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-lilac">
               {notebook.title}
             </button>
           </h1>

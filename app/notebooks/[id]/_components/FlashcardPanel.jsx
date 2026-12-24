@@ -21,10 +21,10 @@ const answerSize = (text) => (text.length < 90 ? 'text-[1.4rem] leading-[1.4]' :
 function Face({ side, size, children, hint }) {
   return (
     <span data-side={side} className="study-card backface-hidden absolute inset-0 flex flex-col rounded-[1.75rem] text-left">
-      <span className="flex min-h-0 flex-1 flex-col overflow-y-auto px-7 pb-6 pt-8 [mask:linear-gradient(#000_calc(100%-28px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <span className="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto px-7 pb-6 pt-8 touch-flat:pb-3 touch-flat:pt-5 [mask:linear-gradient(#000_calc(100%-28px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <span className={`my-auto text-pretty break-words tracking-[-0.015em] ${size}`}>{children}</span>
       </span>
-      <span className="h-14 shrink-0 px-7 pt-4 text-[13px] text-white/60">{hint}</span>
+      <span className="h-14 shrink-0 px-7 pt-4 touch-flat:h-9 touch-flat:pt-1 text-[13px] text-white/60">{hint}</span>
     </span>
   );
 }
@@ -70,7 +70,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
   return (
     <StudyPanel title="Flashcards" onClose={onClose} onDelete={onDelete}>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden">
-        <div className="relative mb-8 h-full max-h-[30rem] w-full max-w-[24rem]">
+        <div className="relative mb-8 h-full max-h-[30rem] w-full max-w-[24rem] touch-flat:max-w-[34rem]">
           {/* The cards still waiting underneath. */}
           {[2, 1].map((depth) => (
             <span

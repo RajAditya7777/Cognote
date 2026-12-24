@@ -95,7 +95,7 @@ export default function QuizPanel({ questions, onClose, onDelete }) {
           <div className="mt-5 text-sm">
             {hint
               ? <p className="panel-in leading-relaxed text-white/70">{question.hint}</p>
-              : <button type="button" onClick={() => setHint(true)} className="cursor-pointer text-lilac hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">Show a hint</button>}
+              : <button type="button" onClick={() => setHint(true)} className="cursor-pointer text-lilac touch:-my-3 touch:py-3 hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">Show a hint</button>}
           </div>
         )}
       </div>
