@@ -1,19 +1,24 @@
 import Markdown from 'react-markdown';
+import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import 'katex/dist/katex.min.css';
 import { normalizeCitations } from '@/lib/citations';
+import { normalizeMath, outsideMath } from '@/lib/math';
 
 const PREFIX = '#cite-';
 
-/** Shows AI text as Markdown. [1] becomes a button that opens the cited passage. */
+/** Shows AI text as Markdown, with formulas as maths. [1] becomes a button that opens the cited passage. */
 export default function Answer({ content, citations, onCite }) {
   const byNumber = new Map((citations ?? []).map((c) => [String(c.n), c]));
-  const text = normalizeCitations(content).replace(/\[(\d+)\](?!\()/g, (match, n) =>
-    byNumber.has(n) ? `[${n}](${PREFIX}${n})` : match,
+  const text = outsideMath(normalizeMath(content), (part) =>
+    normalizeCitations(part).replace(/\[(\d+)\](?!\()/g, (match, n) => (byNumber.has(n) ? `[${n}](${PREFIX}${n})` : match)),
   );
   return (
-    <div className="space-y-3 text-sm leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_pre]:overflow-x-auto [&_pre]:bg-white/5 [&_pre]:p-3 [&_pre]:rounded-lg [&_table]:block [&_table]:overflow-x-auto [&_th]:text-left [&_th]:p-2 [&_td]:p-2 [&_td]:border-t [&_td]:border-line">
+    <div className="space-y-3 text-sm leading-relaxed break-words [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_code]:bg-white/10 [&_code]:px-1 [&_code]:rounded [&_pre]:overflow-x-auto [&_pre]:bg-white/5 [&_pre]:p-3 [&_pre]:rounded-lg [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_.katex]:text-[1.1em] [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1 [&_table]:block [&_table]:overflow-x-auto [&_th]:text-left [&_th]:p-2 [&_td]:p-2 [&_td]:border-t [&_td]:border-line">
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
+        rehypePlugins={[[rehypeKatex, { strict: false, errorColor: 'inherit' }]]}
         disallowedElements={['img']} // an image address in an answer could send data to another site
         components={{
           a({ href, children }) {
