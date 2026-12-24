@@ -1,161 +1,80 @@
 'use client';
+
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Loader2, RotateCcw, Trash2, X } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { EASE, IconButton, StudyPanel } from './parts';
+
+const FACE = 'backface-hidden absolute inset-0 flex flex-col items-center overflow-y-auto rounded-3xl border p-7 text-center';
 
 export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
-    const [currentIndex, setCurrentIndex] = useState(0);
-    const [isFlipped, setIsFlipped] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
-    const [isMaximized, setIsMaximized] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [way, setWay] = useState(1); // which side the next card comes from
+  const [flipped, setFlipped] = useState(false);
+  const total = flashcards.length;
 
-    const total = flashcards?.length ?? 0;
-    const go = useCallback((step) => {
-        setIsFlipped(false);
-        // Slight delay so the next answer is not visible while the card turns back
-        setTimeout(() => setCurrentIndex((i) => Math.min(total - 1, Math.max(0, i + step))), 150);
-    }, [total]);
+  const go = useCallback((step) => {
+    setWay(step);
+    setFlipped(false);
+    setIndex((i) => Math.min(total - 1, Math.max(0, i + step)));
+  }, [total]);
 
-    // Keyboard navigation
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            // Leave keys alone while the user is typing or using a control.
-            if (e.target.closest?.('input, textarea, button, a, [contenteditable]')) return;
-            if (e.key === 'ArrowRight') go(1);
-            if (e.key === 'ArrowLeft') go(-1);
-            if (e.key === ' ' || e.key === 'Enter') {
-                e.preventDefault();
-                setIsFlipped(prev => !prev);
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [go]);
-
-    const handleDelete = async () => {
-        if (!confirm("Delete these flashcards?")) return;
-        setIsDeleting(true);
-        await onDelete();
-        setIsDeleting(false);
+  useEffect(() => {
+    const press = (e) => {
+      // Leave keys alone while the user is typing or using a control.
+      if (e.target.closest?.('input, textarea, button, a, dialog, [contenteditable]')) return;
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        setFlipped((on) => !on);
+      }
     };
+    window.addEventListener('keydown', press);
+    return () => window.removeEventListener('keydown', press);
+  }, [go]);
 
-    if (!flashcards || flashcards.length === 0) {
-        return null;
-    }
+  const card = flashcards[index];
+  if (!card) return null;
 
-    const currentCard = flashcards[currentIndex];
-
-    return (
-        <div className={`flex flex-col bg-void p-6 animate-in slide-in-from-right duration-500 overflow-hidden ${isMaximized ? 'fixed inset-0 z-50' : 'absolute inset-0'}`}>
-            {/* Header */}
-            <div className="flex items-start justify-between mb-6 shrink-0">
-                <div>
-                    <h2 className="text-2xl text-white font-medium mb-1">Flashcards</h2>
-                </div>
-                <div className="flex gap-2">
-                    <button
-                        onClick={handleDelete}
-                        className="p-2 hover:bg-white/10 rounded-lg transition-colors text-white/70 hover:text-red-400"
-                        title="Delete Flashcards"
-                        disabled={isDeleting}
-                    >
-                        {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
-                    </button>
-                    <button
-                        onClick={() => setIsMaximized(!isMaximized)}
-                        className="p-2 hover:bg-white/10 rounded-lg transition-colors"
-                        title={isMaximized ? "Minimize" : "Maximize"}
-                    >
-                        {isMaximized ? <Minimize2 className="w-5 h-5 text-white/70" /> : <Maximize2 className="w-5 h-5 text-white/70" />}
-                    </button>
-                    <button onClick={onClose} className="p-2 hover:bg-white/10 rounded-lg transition-colors" title="Close">
-                        <X className="w-5 h-5 text-white/70" />
-                    </button>
-                </div>
-            </div>
-
-            {/* Instructions */}
-            <div className="text-center text-white/30 text-xs mb-4 shrink-0">
-                Press Space to flip, ← / → to navigate
-            </div>
-
-            {/* Card Area */}
-            <div className="flex-1 flex items-center justify-center perspective-1000 min-h-0 relative">
-                <div
-                    className="relative w-full max-w-md aspect-[3/4] cursor-pointer group perspective-1000"
-                    onClick={() => setIsFlipped(!isFlipped)}
-                >
-                    <motion.div
-                        className="w-full h-full relative preserve-3d transition-all duration-500"
-                        animate={{ rotateY: isFlipped ? 180 : 0 }}
-                        transition={{ duration: 0.6, type: "spring", stiffness: 260, damping: 20 }}
-                        style={{ transformStyle: 'preserve-3d' }}
-                    >
-                        {/* Front */}
-                        <div className="absolute inset-0 backface-hidden bg-panel rounded-3xl p-8 flex flex-col items-center justify-center text-center border border-line shadow-2xl">
-                            <h3 className="text-2xl md:text-3xl text-white font-medium leading-relaxed">
-                                {currentCard.front}
-                            </h3>
-                            <p className="absolute bottom-8 text-white/30 text-sm font-medium">
-                                See answer
-                            </p>
-                        </div>
-
-                        {/* Back */}
-                        <div
-                            className="absolute inset-0 backface-hidden bg-panel-high rounded-3xl p-8 flex flex-col items-center justify-center text-center border border-glow/20 shadow-2xl shadow-glow/10"
-                            style={{ transform: 'rotateY(180deg)' }}
-                        >
-                            <p className="text-lg md:text-xl text-white/90 leading-relaxed font-light">
-                                {currentCard.back}
-                            </p>
-                        </div>
-                    </motion.div>
-                </div>
-            </div>
-
-            {/* Controls */}
-            <div className="mt-6 flex items-center justify-between shrink-0">
-                <button
-                    onClick={() => {
-                        setCurrentIndex(0);
-                        setIsFlipped(false);
-                    }}
-                    className="p-2 hover:bg-white/10 rounded-full text-white/50 hover:text-white transition-colors"
-                >
-                    <RotateCcw className="w-5 h-5" />
-                </button>
-
-                <div className="flex items-center gap-4 bg-white/5 rounded-full p-1 px-2">
-                    <button
-                        onClick={() => go(-1)}
-                        disabled={currentIndex === 0}
-                        className={`p-2 rounded-full transition-colors ${currentIndex === 0 ? 'text-white/20 cursor-not-allowed' : 'hover:bg-white/10 text-white'}`}
-                    >
-                        <ChevronLeft className="w-5 h-5" />
-                    </button>
-
-                    <div className="h-1 w-32 bg-white/10 rounded-full overflow-hidden">
-                        <div
-                            className="h-full bg-glow transition-all duration-300"
-                            style={{ width: `${((currentIndex + 1) / flashcards.length) * 100}%` }}
-                        />
-                    </div>
-                    <span className="text-xs text-white/50 font-medium min-w-[60px] text-center">
-                        {currentIndex + 1} / {flashcards.length} cards
-                    </span>
-
-                    <button
-                        onClick={() => go(1)}
-                        disabled={currentIndex === flashcards.length - 1}
-                        className={`p-2 rounded-full transition-colors ${currentIndex === flashcards.length - 1 ? 'text-white/20 cursor-not-allowed' : 'hover:bg-white/10 text-white'}`}
-                    >
-                        <ChevronRight className="w-5 h-5" />
-                    </button>
-                </div>
-
-                <div className="w-9" /> {/* Spacer for balance */}
-            </div>
-        </div>
-    );
+  return (
+    <StudyPanel title="Flashcards" onClose={onClose} onDelete={onDelete}>
+      <div className="relative grid min-h-0 flex-1 place-items-center">
+        <AnimatePresence mode="popLayout" initial={false} custom={way}>
+          <motion.div
+            key={index}
+            custom={way}
+            variants={{ from: (w) => ({ opacity: 0, x: w * 50 }), here: { opacity: 1, x: 0 }, gone: (w) => ({ opacity: 0, x: w * -50 }) }}
+            initial="from"
+            animate="here"
+            exit="gone"
+            transition={{ duration: 0.4, ease: EASE }}
+            className="h-full max-h-[440px] w-full max-w-md [perspective:1400px]"
+          >
+            <motion.button
+              type="button"
+              onClick={() => setFlipped(!flipped)}
+              aria-label={flipped ? `Answer: ${card.back}` : `Question: ${card.front}. Show the answer`}
+              animate={{ rotateY: flipped ? 180 : 0 }}
+              transition={{ duration: 0.7, ease: EASE }}
+              className="relative block size-full cursor-pointer rounded-3xl outline-none [transform-style:preserve-3d] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lilac"
+            >
+              <span className={`${FACE} border-line bg-panel`}>
+                <span className="my-auto text-balance break-words text-2xl font-medium leading-snug tracking-[-0.01em] text-white">{card.front}</span>
+                <span className="mt-4 text-[13px] text-white/55">Tap to turn</span>
+              </span>
+              <span className={`${FACE} border-lilac/25 bg-panel-high [transform:rotateY(180deg)]`}>
+                <span className="my-auto text-pretty break-words text-lg leading-relaxed text-white/90">{card.back}</span>
+              </span>
+            </motion.button>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+      <div className="mt-5 flex shrink-0 items-center justify-center gap-4">
+        <IconButton label="Previous card" onClick={() => go(-1)} disabled={index === 0}><ChevronLeft className="size-5" /></IconButton>
+        <span className="min-w-14 text-center text-sm tabular-nums text-white/65">{index + 1} / {total}</span>
+        <IconButton label="Next card" onClick={() => go(1)} disabled={index === total - 1}><ChevronRight className="size-5" /></IconButton>
+      </div>
+    </StudyPanel>
+  );
 }

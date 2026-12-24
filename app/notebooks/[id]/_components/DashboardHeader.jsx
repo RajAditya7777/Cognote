@@ -1,82 +1,47 @@
-import { Button } from "@/components/ui/button";
-import { LogOut, ChevronLeft } from "lucide-react";
-import Link from "next/link";
-import Avatar from '@/components/account/Avatar';
-import Logo from '@/components/brand/Logo';
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { logout } from '@/lib/client-api';
+import { useState } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import Link from 'next/link';
+import AccountMenu from '@/components/account/AccountMenu';
 
 export default function DashboardHeader({ user, notebook, onRename }) {
-    const router = useRouter();
-    const [draft, setDraft] = useState(null); // null while not editing
+  const [draft, setDraft] = useState(null); // null while not editing
 
-    const save = () => {
-        const title = draft?.trim();
-        setDraft(null);
-        if (title && title !== notebook.title) onRename(title);
-    };
+  const save = () => {
+    const title = draft?.trim();
+    setDraft(null);
+    if (title && title !== notebook.title) onRename(title);
+  };
 
-    return (
-        <header className="h-16 border-b border-line bg-void flex items-center justify-between px-4 shrink-0">
-            <div className="flex min-w-0 items-center gap-3">
-                <Link href="/notebooks" aria-label="All notebooks" className="shrink-0"><Logo word={false} className="text-lg" /></Link>
-                {draft !== null ? (
-                    <input
-                        type="text"
-                        aria-label="Notebook title"
-                        value={draft}
-                        maxLength={200}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onBlur={save}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter') e.currentTarget.blur();
-                            if (e.key === 'Escape') setDraft(null);
-                        }}
-                        autoFocus
-                        className="bg-transparent text-white text-lg font-medium outline-none border-b border-white/20 pb-0.5 w-full max-w-64"
-                    />
-                ) : (
-                    <button
-                        onClick={() => setDraft(notebook.title)}
-                        className="text-white text-lg font-medium cursor-text truncate hover:bg-white/5 px-2 py-1 rounded transition-colors"
-                        title="Click to rename"
-                    >
-                        {notebook.title}
-                    </button>
-                )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-                <Button
-                    variant="outline"
-                    className="bg-white/5 text-white hover:bg-white/10 rounded-full h-9 px-4 text-sm font-medium border border-white/20"
-                    onClick={() => router.push('/notebooks')}
-                >
-                    <ChevronLeft className="w-4 h-4" />
-                    <span className="sr-only sm:not-sr-only">Notebooks</span>
-                </Button>
-
-                <Button
-                    variant="outline"
-                    className="bg-white/5 text-white hover:bg-white/10 border-white/20 rounded-full h-9 px-4 text-sm font-medium"
-                    onClick={logout}
-                >
-                    <LogOut className="w-4 h-4" />
-                    <span className="sr-only sm:not-sr-only">Log out</span>
-                </Button>
-
-                <div className="flex items-center gap-4">
-
-                    <Link href="/profile" aria-label="Your profile" className="flex items-center gap-3 sm:pl-4 sm:border-l border-line hover:opacity-80 transition-opacity">
-                        <div className="text-right hidden md:block">
-                            <p className="text-sm font-medium text-white">{user?.name || 'User'}</p>
-                            <p className="text-xs text-white/50">{user?.email}</p>
-                        </div>
-                        <Avatar user={user} className="size-8" />
-                    </Link>
-                </div>
-            </div>
-        </header>
-    );
+  return (
+    <header className="relative z-30 flex h-16 shrink-0 items-center justify-between gap-4 px-3 sm:px-5">
+      <div className="flex min-w-0 items-center gap-1">
+        <Link href="/notebooks" aria-label="All notebooks" title="All notebooks" className="group grid size-10 shrink-0 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/6 hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">
+          <ChevronLeft className="size-5 transition-transform duration-300 group-hover:-translate-x-0.5" />
+        </Link>
+        {draft !== null ? (
+          <input
+            type="text"
+            aria-label="Notebook title"
+            value={draft}
+            maxLength={200}
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={save}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+              if (e.key === 'Escape') setDraft(null);
+            }}
+            autoFocus
+            className="w-full max-w-80 rounded-lg bg-white/6 px-2 py-1 text-[17px] font-medium text-white outline-none"
+          />
+        ) : (
+          <h1 className="min-w-0">
+            <button type="button" onClick={() => setDraft(notebook.title)} title="Rename" className="block max-w-full cursor-text truncate rounded-lg px-2 py-1 text-[17px] font-medium text-white transition-colors hover:bg-white/6 focus-visible:outline-2 focus-visible:outline-lilac">
+              {notebook.title}
+            </button>
+          </h1>
+        )}
+      </div>
+      {user && <AccountMenu user={user} />}
+    </header>
+  );
 }

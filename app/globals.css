@@ -281,6 +281,38 @@
   }
   .ring-light.is-lit::before, :is(.group\/ring:hover, .group\/ring:focus-visible) .ring-light::before { opacity: 1; }
 
+  .rise { animation: hero-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; --rise: 12px; }
+  .panel-in { animation: hero-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; --rise: 8px; }
+
+  /* A planet's edge below the chat. It sinks once people start talking and brightens while the AI thinks. */
+  .horizon {
+    position: absolute;
+    z-index: -1;
+    left: 50%;
+    bottom: 0;
+    width: max(150%, 1100px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, transparent 92%, rgb(74 40 230 / 0.16) 98.5%, rgb(150 120 255 / 0.5) 99.8%, transparent);
+    box-shadow: 0 -26px 110px -10px rgb(84 48 255 / 0.32);
+    mask: linear-gradient(90deg, transparent 20%, #000 50%, transparent 80%);
+    transform: translate(-50%, calc(100% - 230px));
+    opacity: 0.85;
+    transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 1.2s;
+  }
+  .horizon[data-state='talking'] { transform: translate(-50%, calc(100% - 128px)); opacity: 0.32; }
+  .horizon[data-state='thinking'] { transform: translate(-50%, calc(100% - 144px)); animation: breathe 2.8s ease-in-out infinite; }
+
+  .thinking {
+    color: transparent;
+    background: linear-gradient(90deg, rgb(255 255 255 / 0.45) 35%, #fff 50%, rgb(255 255 255 / 0.45) 65%) 0 0 / 250% 100%;
+    background-clip: text;
+    animation: shimmer 2.2s linear infinite;
+  }
+  .fade-edges { mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 36px), transparent); }
+  .answer > div { font-size: 15px; line-height: 1.75; }
+
   .hero-in { animation: hero-in 1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
   .nav-in { animation: nav-in 0.9s 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 }
@@ -289,8 +321,18 @@
   to { transform: rotate(1turn); }
 }
 
+@keyframes breathe {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -66% 0; }
+}
+
 @keyframes hero-in {
-  from { opacity: 0; transform: translateY(26px); }
+  from { opacity: 0; transform: translateY(var(--rise, 26px)); }
 }
 
 @keyframes nav-in {

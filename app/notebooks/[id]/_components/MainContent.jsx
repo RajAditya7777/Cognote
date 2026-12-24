@@ -1,272 +1,160 @@
-import { Upload, ArrowRight, SlidersHorizontal, Loader2, Send, User, Bot, X, Save } from "lucide-react";
-import { useRef, useState, useEffect } from "react";
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUp, SlidersHorizontal } from 'lucide-react';
 import { api, streamChat } from '@/lib/client-api';
 import Answer from './Answer';
+import ChatSettings from './ChatSettings';
+import { IconButton } from './parts';
 
-export default function MainContent({ notebookId, files, selectedFileIds, uploading, onUpload, onCite }) {
-    const fileInputRef = useRef(null);
-    const [message, setMessage] = useState("");
-    const [chatHistory, setChatHistory] = useState([]);
-    const [isThinking, setIsThinking] = useState(false);
-    const [draft, setDraft] = useState(""); // the answer while it is being written
-    const [error, setError] = useState("");
-    const [showSettings, setShowSettings] = useState(false);
-    const [customPrompt, setCustomPrompt] = useState("");
-    const [isSavingPrompt, setIsSavingPrompt] = useState(false);
-    const [settingsError, setSettingsError] = useState("");
-    const chatContainerRef = useRef(null);
-    const sourceCount = selectedFileIds.length || files.length;
+const STARTERS = ['Explain the main ideas simply', 'What should I remember for an exam?', 'Which parts are hardest, and why?'];
 
-    useEffect(() => {
-        const container = chatContainerRef.current;
-        if (container) container.scrollTop = container.scrollHeight;
-    }, [chatHistory, isThinking]);
+export default function MainContent({ notebookId, files, selectedFileIds, uploading, onPick, onCite }) {
+  const [message, setMessage] = useState('');
+  const [history, setHistory] = useState(null); // null until loaded
+  const [thinking, setThinking] = useState(false);
+  const [draft, setDraft] = useState(''); // the answer while it is being written
+  const [error, setError] = useState('');
+  const [style, setStyle] = useState(null); // the saved answer style while its dialog is open
+  const scroller = useRef(null);
+  const input = useRef(null);
+  const settled = useRef(false);
+  const used = selectedFileIds.length || files.length;
+  const talking = thinking || history?.length > 0;
 
-    // While an answer arrives, follow it only if the reader is already at the bottom.
-    useEffect(() => {
-        const box = chatContainerRef.current;
-        if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 120) box.scrollTop = box.scrollHeight;
-    }, [draft]);
+  useEffect(() => {
+    api(`/notebooks/${notebookId}/messages`).then(setHistory).catch((e) => {
+      setError(e.message);
+      setHistory([]);
+    });
+  }, [notebookId]);
 
-    useEffect(() => {
-        api(`/notebooks/${notebookId}/messages`).then(setChatHistory).catch((e) => setError(e.message));
-    }, [notebookId]);
+  // Opens at the latest message at once; after that, new messages glide into view.
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box || !history) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ top: box.scrollHeight, behavior: settled.current && !calm ? 'smooth' : 'instant' });
+    settled.current = true;
+  }, [history, thinking]);
 
-    const openSettings = async () => {
-        setSettingsError("");
-        try {
-            setCustomPrompt((await api('/me')).customPrompt || "");
-            setShowSettings(true);
-        } catch (e) {
-            setError(e.message);
-        }
-    };
+  // While an answer arrives, follow it only if the reader is already at the bottom.
+  useEffect(() => {
+    const box = scroller.current;
+    if (draft && box.scrollHeight - box.scrollTop - box.clientHeight < 140) box.scrollTop = box.scrollHeight;
+  }, [draft]);
 
-    const handleSavePrompt = async () => {
-        setIsSavingPrompt(true);
-        setSettingsError("");
-        try {
-            await api('/me', { method: 'PATCH', body: { customPrompt } });
-            setShowSettings(false);
-        } catch (e) {
-            setSettingsError(e.message);
-        } finally {
-            setIsSavingPrompt(false);
-        }
-    };
+  // The box grows with the question.
+  useEffect(() => {
+    const box = input.current;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight, 180)}px`;
+  }, [message]);
 
-    const handleFileSelect = (e) => {
-        const file = e.target.files?.[0];
-        e.target.value = '';
-        if (file) onUpload(file);
-    };
+  const send = async (text) => {
+    const content = text.trim();
+    if (!content || thinking || !history) return;
+    setHistory((list) => [...list, { role: 'user', content }]);
+    setMessage('');
+    setError('');
+    setThinking(true);
+    try {
+      const answer = await streamChat(notebookId, { message: content, fileIds: selectedFileIds }, setDraft);
+      setHistory((list) => [...list, { ...answer, fresh: true }]);
+    } catch (e) {
+      // The question was not saved, so give it back for another try.
+      setHistory((list) => list.slice(0, -1));
+      setMessage(content);
+      setError(e.message);
+    } finally {
+      setThinking(false);
+      setDraft('');
+    }
+  };
 
-    const handleSendMessage = async () => {
-        const content = message.trim();
-        if (!content || isThinking) return;
+  const openStyle = async () => {
+    setError('');
+    try {
+      setStyle((await api('/me')).customPrompt || '');
+    } catch (e) {
+      setError(e.message);
+    }
+  };
 
-        setChatHistory(prev => [...prev, { role: 'user', content }]);
-        setMessage("");
-        setError("");
-        setIsThinking(true);
-        try {
-            const answer = await streamChat(notebookId, { message: content, fileIds: selectedFileIds }, setDraft);
-            setChatHistory(prev => [...prev, answer]);
-        } catch (e) {
-            // The question was not saved, so give it back for another try.
-            setChatHistory(prev => prev.slice(0, -1));
-            setMessage(content);
-            setError(e.message);
-        } finally {
-            setIsThinking(false);
-            setDraft("");
-        }
-    };
+  return (
+    <section aria-label="Chat" className="relative isolate flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div aria-hidden="true" data-state={thinking ? 'thinking' : talking ? 'talking' : 'quiet'} className="horizon" />
+      {style !== null && <ChatSettings initial={style} onClose={() => setStyle(null)} />}
 
-    const handleKeyDown = (e) => {
-        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            handleSendMessage();
-        }
-    };
-
-    return (
-        <div className="flex-1 min-w-0 flex flex-col bg-void relative border-x border-line">
-            {/* Chat Header */}
-            <div className="p-4 flex items-center justify-between border-b border-line shrink-0">
-                <h2 className="text-white/90 font-medium">Chat</h2>
-                <button
-                    aria-label="Chat settings"
-                    onClick={openSettings}
-                    className="p-2 hover:bg-white/10 rounded-full transition-colors"
-                >
-                    <SlidersHorizontal className="text-white/50 w-5 h-5" />
-                </button>
-            </div>
-
-            {/* Settings Modal */}
-            {showSettings && (
-                <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-panel border border-line rounded-2xl w-full max-w-md p-6 shadow-xl animate-in fade-in zoom-in-95 duration-200">
-                        <div className="flex items-center justify-between mb-4">
-                            <h3 className="text-lg font-semibold text-white">Chat Settings</h3>
-                            <button
-                                onClick={() => setShowSettings(false)}
-                                className="text-white/50 hover:text-white transition-colors"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        <div className="mb-6">
-                            <label className="block text-xs text-white/50 uppercase tracking-wider font-medium mb-2">
-                                Custom System Prompt
-                            </label>
-                            <textarea
-                                value={customPrompt}
-                                onChange={(e) => setCustomPrompt(e.target.value)}
-                                placeholder="e.g. Explain like I'm 5, or Focus on technical details..."
-                                className="w-full bg-void/60 border border-line rounded-xl p-4 text-white text-sm focus:outline-none focus:border-glow/50 min-h-[120px] resize-none placeholder:text-white/20 leading-relaxed"
-                            />
-                            <p className="text-white/30 text-xs mt-2">
-                                This instruction will be appended to all AI responses.
-                            </p>
-                            {settingsError && <p role="alert" className="text-red-300 text-sm mt-2">{settingsError}</p>}
-                        </div>
-
-                        <div className="flex justify-end gap-3">
-                            <button
-                                onClick={() => setShowSettings(false)}
-                                className="px-4 py-2 text-sm font-medium text-white/70 hover:text-white transition-colors"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                onClick={handleSavePrompt}
-                                disabled={isSavingPrompt}
-                                className="bg-white text-black hover:bg-white/90 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
-                            >
-                                {isSavingPrompt ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : (
-                                    <Save className="w-4 h-4" />
-                                )}
-                                Save Changes
-                            </button>
-                        </div>
-                    </div>
-                </div>
+      <div ref={scroller} className="fade-edges min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 sm:px-8">
+        {history && !talking && (
+          <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center py-10 text-center">
+            {files.length === 0 ? (
+              <>
+                <h2 className="rise text-balance text-[clamp(1.9rem,3.6vw,2.9rem)] font-medium leading-tight tracking-[-0.03em] text-white">What are you studying?</h2>
+                <p className="rise mt-4 max-w-sm leading-relaxed text-white/65 [animation-delay:0.08s]">Drop a PDF anywhere on this page, or choose one. Then ask it anything.</p>
+                <button type="button" onClick={onPick} disabled={Boolean(uploading)} className="rise btn-light mt-8 h-13 px-9 [animation-delay:0.16s]">{uploading ? 'Reading your PDF…' : 'Choose a PDF'}</button>
+                <p className="rise mt-7 max-w-md text-xs leading-relaxed text-white/55 [animation-delay:0.24s]">Sources go to Groq and Google Gemini to create answers. Google may use them to improve its products, so leave out confidential files.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="rise text-balance text-[clamp(1.9rem,3.6vw,2.9rem)] font-medium leading-tight tracking-[-0.03em] text-white">What do you want to know?</h2>
+                <ul className="mt-7 space-y-1">
+                  {STARTERS.map((text, i) => (
+                    <li key={text} className="rise" style={{ animationDelay: `${0.1 + i * 0.07}s` }}>
+                      <button type="button" onClick={() => send(text)} className="cursor-pointer rounded-full px-5 py-2.5 text-white/65 transition-colors duration-300 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">{text}</button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
+          </div>
+        )}
 
-            {/* Center Content - Scrollable Area */}
-            <div className="flex-1 relative overflow-hidden">
-                <div
-                    className="absolute inset-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 z-10"
-                    ref={chatContainerRef}
-                    style={{
-                        scrollbarWidth: 'thin',
-                        scrollbarColor: 'rgba(255, 255, 255, 0.2) transparent',
-                        touchAction: 'pan-y',
-                        overscrollBehavior: 'contain',
-                        willChange: 'scroll-position'
-                    }}
-                >
-                    {files.length === 0 && chatHistory.length === 0 ? (
-                        <div className="flex min-h-full flex-col items-center justify-center">
-                            <div className="w-16 h-16 bg-glow/20 rounded-full flex items-center justify-center mb-6 animate-pulse">
-                                <Upload className="w-8 h-8 text-lilac" />
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl text-white font-medium mb-4 text-center tracking-tight">Add a source to get started</h1>
-                            <p className="text-white/50 text-center max-w-md mb-8">Upload a PDF, then ask about it or turn it into flashcards, a quiz or a summary.</p>
+        {talking && (
+          <div className="mx-auto max-w-[44rem] space-y-9 pb-10 pt-6">
+            {history.map((item, i) =>
+              item.role === 'user' ? (
+                <p key={i} className="rise ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-lg bg-white/8 px-5 py-3 text-[15px] leading-relaxed text-white">{item.content}</p>
+              ) : (
+                // An answer that was just written out is already on screen, so it does not animate again.
+                <div key={i} className={`answer text-white/90 ${item.fresh ? '' : 'rise'}`}><Answer content={item.content} citations={item.citations} onCite={onCite} /></div>
+              ),
+            )}
+            {thinking && (draft
+              ? <div className="answer text-white/90"><Answer content={draft} /></div>
+              : <p role="status" className="thinking rise w-fit text-[15px]">{files.length ? 'Reading your sources' : 'Thinking'}</p>)}
+          </div>
+        )}
+      </div>
 
-                            <input
-                                type="file"
-                                ref={fileInputRef}
-                                className="hidden"
-                                accept=".pdf"
-                                onChange={handleFileSelect}
-                            />
-                            <button
-                    type="button"
-                                className="btn-light h-14 px-10 text-base"
-                                onClick={() => fileInputRef.current?.click()}
-                                disabled={uploading}
-                            >
-                                {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5" />}
-                                {uploading ? 'Uploading...' : 'Upload a source'}
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="space-y-8 max-w-3xl mx-auto w-full pb-20">
-                            {chatHistory.length === 0 && (
-                                <div className="text-center text-white/50 mt-20">
-                                    <Bot className="w-12 h-12 mx-auto mb-4 text-white/20" />
-                                    <p className="text-lg font-light">Ask a question about your sources...</p>
-                                </div>
-                            )}
-                            {chatHistory.map((msg, idx) => (
-                                <div key={idx} className={`flex gap-3 sm:gap-6 ${msg.role === 'user' ? 'flex-row-reverse' : ''} animate-in fade-in slide-in-from-bottom-2 duration-300`}>
-                                    <div className={`size-8 sm:size-10 rounded-full flex items-center justify-center shrink-0 shadow-lg ${msg.role === 'user' ? 'bg-white/10' : 'bg-gradient-to-br from-glow to-[#c04dff]'}`}>
-                                        {msg.role === 'user' ? <User className="w-5 h-5 text-white" /> : <Bot className="w-6 h-6 text-white" />}
-                                    </div>
-                                    <div className={`rounded-2xl p-4 sm:p-6 min-w-0 max-w-[85%] shadow-md ${msg.role === 'user' ? 'bg-white/10 text-white' : 'bg-panel border border-line text-white/85'}`}>
-                                        {msg.role === 'user'
-                                            ? <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
-                                            : <Answer content={msg.content} citations={msg.citations} onCite={onCite} />}
-                                    </div>
-                                </div>
-                            ))}
-                            {isThinking && (
-                                <div className="flex gap-3 sm:gap-6 animate-in fade-in duration-300">
-                                    <div className="size-8 sm:size-10 rounded-full bg-gradient-to-br from-glow to-[#c04dff] flex items-center justify-center shrink-0 shadow-lg">
-                                        <Bot className="w-6 h-6 text-white" />
-                                    </div>
-                                    <div className="rounded-2xl p-4 sm:p-6 min-w-0 max-w-[85%] bg-panel border border-line text-white/85 shadow-md">
-                                        {draft ? <Answer content={draft} /> : <div className="flex items-center gap-3">
-                                        <span className="text-sm font-medium bg-gradient-to-r from-glow to-[#c04dff] bg-clip-text text-transparent">Thinking</span>
-                                        <div className="flex gap-1">
-                                            <span className="w-1.5 h-1.5 bg-lilac rounded-full animate-bounce [animation-delay:-0.3s]"></span>
-                                            <span className="w-1.5 h-1.5 bg-glow rounded-full animate-bounce [animation-delay:-0.15s]"></span>
-                                            <span className="w-1.5 h-1.5 bg-lilac rounded-full animate-bounce"></span>
-                                        </div>
-                                        </div>}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Input Area */}
-            <div className="p-3 pb-4 sm:p-6 max-w-4xl mx-auto w-full shrink-0 bg-void border-t border-line">
-                {error && <p role="alert" className="text-red-300 text-sm mb-3 text-center">{error}</p>}
-                <div className="bg-white/5 rounded-full p-2 pl-6 flex items-center border border-line h-16 transition-colors focus-within:border-white/20">
-                    <input
-                        type="text"
-                        value={message}
-                        maxLength={4000}
-                        onChange={(e) => setMessage(e.target.value)}
-                        onKeyDown={handleKeyDown}
-                        placeholder={files.length === 0 ? "Upload a source or just chat..." : "Ask a question about your sources..."}
-                        className="bg-transparent text-white placeholder:text-white/30 flex-1 min-w-0 outline-none text-base sm:text-lg"
-                    />
-                    {files.length > 0 && (
-                        <span className="hidden text-white/50 text-sm mr-4 whitespace-nowrap sm:inline">{sourceCount} source{sourceCount === 1 ? '' : 's'}</span>
-                    )}
-                    <button
-                        aria-label="Send"
-                        onClick={handleSendMessage}
-                        className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors ${message.trim() ? 'bg-white text-black hover:bg-lilac' : 'bg-white/5 text-white/30 cursor-not-allowed'}`}
-                        disabled={!message.trim() || isThinking}
-                    >
-                        {isThinking ? <Loader2 className="w-5 h-5 animate-spin" /> : (files.length === 0 ? <ArrowRight className="w-6 h-6" /> : <Send className="w-5 h-5" />)}
-                    </button>
-                </div>
-                <p className="text-center text-white/50 text-xs mt-3">
-                    Cognote can be inaccurate; please double check its responses.
-                </p>
-            </div>
-        </div >
-    );
+      <div className="mx-auto w-full max-w-[48rem] shrink-0 px-3 pb-3 sm:px-6 sm:pb-5">
+        {error && <p role="alert" className="mb-3 text-center text-sm text-red-300">{error}</p>}
+        <form
+          onSubmit={(e) => { e.preventDefault(); send(message); }}
+          className="flex items-end gap-1 rounded-[1.75rem] border border-white/8 bg-[rgb(16_13_34/0.72)] p-2 backdrop-blur-xl transition-[border-color,box-shadow] duration-500 focus-within:border-lilac/35 focus-within:shadow-[0_0_50px_-12px_rgb(106_69_255/0.55)]"
+        >
+          <IconButton label="Answer style" onClick={openStyle} className="size-10"><SlidersHorizontal className="size-[18px]" /></IconButton>
+          <textarea
+            ref={input}
+            rows={1}
+            value={message}
+            maxLength={4000}
+            aria-label="Your question"
+            onChange={(e) => setMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              send(message);
+            }}
+            placeholder={files.length ? 'Ask about your sources' : 'Ask anything'}
+            className="min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-6 text-white outline-none placeholder:text-white/50"
+          />
+          {files.length > 0 && <span className="hidden h-10 items-center whitespace-nowrap px-2 text-[13px] text-white/55 sm:flex">{used} source{used === 1 ? '' : 's'}</span>}
+          <button type="submit" aria-label="Send" disabled={!message.trim() || thinking} className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-white text-black transition duration-300 hover:bg-lilac focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lilac disabled:cursor-default disabled:bg-white/8 disabled:text-white/40">
+            <ArrowUp className="size-[18px]" />
+          </button>
+        </form>
+        <p className="mt-2.5 text-center text-xs text-white/50">Cognote can make mistakes, so check the sources.</p>
+      </div>
+    </section>
+  );
 }

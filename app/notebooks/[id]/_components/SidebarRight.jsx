@@ -1,113 +1,84 @@
-import { Layers, FileText, HelpCircle, LayoutGrid, Trash2 } from "lucide-react";
-import QuizPanel from "./QuizPanel";
-import FlashcardPanel from "./FlashcardPanel";
-import SummaryPanel from "./SummaryPanel";
+import { ArrowUpRight, FileText, HelpCircle, Layers, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import FlashcardPanel from './FlashcardPanel';
+import QuizPanel from './QuizPanel';
+import SummaryPanel from './SummaryPanel';
+import { IconButton } from './parts';
 
-const features = [
-    { icon: Layers, label: "Flashcards", type: "flashcards" },
-    { icon: FileText, label: "Summary", type: "summary" },
-    { icon: HelpCircle, label: "Quiz", type: "quiz" },
+const TOOLS = [
+  { type: 'flashcards', label: 'Flashcards', icon: Layers, about: 'Ten cards to test your memory' },
+  { type: 'quiz', label: 'Quiz', icon: HelpCircle, about: 'Five questions, each explained' },
+  { type: 'summary', label: 'Summary', icon: FileText, about: 'The main ideas on one page' },
 ];
 
+function ago(value) {
+  const minutes = Math.floor((Date.now() - new Date(value)) / 60_000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  return minutes < 1440 ? `${Math.floor(minutes / 60)}h ago` : `${Math.floor(minutes / 1440)}d ago`;
+}
+
+/** What this source already has of one kind, or null. */
+function saved(type, file) {
+  if (type === 'summary') return file?.summary && { when: file.summary.updatedAt, detail: 'Ready' };
+  const list = file?.[type];
+  return list?.length ? { when: list[0].createdAt, detail: `${list.length} ${type === 'quiz' ? 'questions' : 'cards'}` } : null;
+}
+
 export default function SidebarRight({ files, selectedFileIds, generating, panel, onGenerate, onOpen, onClose, onDelete }) {
-    // Helper to format time
-    const formatTime = (dateString) => {
-        if (!dateString) return '';
-        const date = new Date(dateString);
-        const now = new Date();
-        const diffInSeconds = Math.floor((now - date) / 1000);
+  // Results are stored per source: show the first selected one, or the newest.
+  const file = files.find((f) => f.id === selectedFileIds[0]) ?? files[0];
+  const opened = panel && files.find((f) => f.id === panel.fileId);
 
-        if (diffInSeconds < 60) return 'Just now';
-        if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-        if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-        return `${Math.floor(diffInSeconds / 86400)}d ago`;
-    };
+  if (opened) {
+    const props = { onClose, onDelete: () => onDelete(panel.type, panel.fileId) };
+    if (panel.type === 'quiz') return <QuizPanel key={opened.quiz[0]?.id} questions={opened.quiz} {...props} />;
+    if (panel.type === 'flashcards') return <FlashcardPanel key={opened.flashcards[0]?.id} flashcards={opened.flashcards} {...props} />;
+    return <SummaryPanel summary={opened.summary} {...props} />;
+  }
 
-    // Results are stored per source: show the first selected one, or the newest.
-    const activeFile = files.find((f) => f.id === selectedFileIds[0]) ?? files[0];
-    const items = !activeFile ? [] : [
-        { type: 'flashcards', icon: Layers, title: 'Flashcards', detail: `${activeFile.flashcards.length} cards`, createdAt: activeFile.flashcards[0]?.createdAt },
-        { type: 'quiz', icon: HelpCircle, title: 'Quiz', detail: `${activeFile.quiz.length} questions`, createdAt: activeFile.quiz[0]?.createdAt },
-        { type: 'summary', icon: FileText, title: 'Summary', detail: 'Overview', createdAt: activeFile.summary?.updatedAt },
-    ].filter((item) => item.createdAt);
-
-    const panelFile = panel && files.find((f) => f.id === panel.fileId);
-    const panelProps = panel && { onClose, onDelete: () => onDelete(panel.type, panel.fileId) };
-
-    return (
-        <div className="w-full bg-void flex flex-col h-full shrink-0 relative overflow-hidden">
-            {panelFile && panel.type === 'quiz' ? (
-                <QuizPanel key={panelFile.quiz[0]?.id} quiz={{ title: 'Quiz', questions: panelFile.quiz }} {...panelProps} />
-            ) : panelFile && panel.type === 'flashcards' ? (
-                <FlashcardPanel key={panelFile.flashcards[0]?.id} flashcards={panelFile.flashcards} {...panelProps} />
-            ) : panelFile && panel.type === 'summary' ? (
-                <SummaryPanel summary={panelFile.summary} {...panelProps} />
-            ) : (
-                <>
-                    <div className="p-4 flex items-center justify-between shrink-0">
-                        <h2 className="text-white/90 font-medium">Studio</h2>
-                        <LayoutGrid className="text-white/50 w-5 h-5" />
-                    </div>
-
-                    <div className="px-4 grid grid-cols-2 gap-3 mb-8 shrink-0">
-                        {features.map((feature) => (
-                            <button
-                                key={feature.type}
-                                onClick={() => onGenerate(feature.type)}
-                                disabled={Boolean(generating) || files.length === 0}
-                                className="bg-[linear-gradient(150deg,#0b0820_30%,#1a0c7a)] border border-line hover:border-lilac/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors rounded-2xl p-4 cursor-pointer flex flex-col justify-between h-24 text-left group last:col-span-2"
-                            >
-                                <feature.icon className="w-5 h-5 text-white/70 group-hover:text-lilac transition-colors" />
-                                <span className="text-white/90 text-sm font-medium">{feature.label}</span>
-                            </button>
-                        ))}
-                    </div>
-
-                    {(generating || items.length > 0) && (
-                        <div className="px-4 flex-1 overflow-y-auto min-h-0">
-                            <h3 className="text-white/50 text-xs font-medium uppercase tracking-wider mb-4 sticky top-0 bg-void py-2 z-10">Generated Content</h3>
-                            <div className="space-y-3 pb-4">
-                                {generating && (
-                                    <div role="status" className="bg-panel rounded-xl p-4 flex items-center gap-4 border border-line animate-pulse">
-                                        <div className="p-2 bg-white/5 rounded-lg">
-                                            <div className="w-5 h-5 border-2 border-glow border-t-transparent rounded-full animate-spin" />
-                                        </div>
-                                        <span className="text-white font-medium text-sm">Generating {generating}...</span>
-                                    </div>
-                                )}
-                                {items.map((item) => (
-                                    <div key={item.type} className="group bg-panel hover:bg-panel-high transition-colors rounded-xl flex items-center border border-transparent hover:border-line">
-                                        <button onClick={() => onOpen(item.type, activeFile.id)} className="flex flex-1 min-w-0 items-center gap-4 p-4 text-left">
-                                            <span className="p-2 bg-white/5 rounded-lg"><item.icon className="w-5 h-5 text-white/70" /></span>
-                                            <span className="min-w-0">
-                                                <span className="block text-white font-medium text-sm truncate">{item.title}</span>
-                                                <span className="block text-white/30 text-xs mt-1">{item.detail} • {formatTime(item.createdAt)}</span>
-                                            </span>
-                                        </button>
-                                        <button
-                                            onClick={() => confirm(`Delete this ${item.title.toLowerCase()}?`) && onDelete(item.type, activeFile.id)}
-                                            className="p-2 mr-2 hover:bg-white/10 rounded-lg text-white/30 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 focus-visible:opacity-100"
-                                            aria-label={`Delete ${item.title.toLowerCase()}`}
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {!generating && items.length === 0 && <div className="mt-auto p-8 text-center shrink-0">
-                        <div className="w-8 h-8 mx-auto mb-3 text-white/30">
-                            <LayoutGrid className="w-full h-full" />
-                        </div>
-                        <p className="text-white/70 text-sm font-medium mb-1">Studio output will be saved here.</p>
-                        <p className="text-white/40 text-xs">
-                            Add a source, then create flashcards, a summary or a quiz.
-                        </p>
-                    </div>}
-                </>
-            )}
-        </div>
-    );
+  return (
+    <>
+      <div className="flex h-12 shrink-0 items-center px-5"><h2 className="text-sm text-white/60">Study</h2></div>
+      <ul className="min-h-0 flex-1 overflow-y-auto px-2">
+        {TOOLS.map(({ type, label, icon: Icon, about }) => {
+          const result = saved(type, file);
+          const busy = generating === type;
+          return (
+            <li key={type} className="group relative rounded-2xl transition-colors duration-300 hover:bg-white/4">
+              <button
+                type="button"
+                onClick={() => (result ? onOpen(type, file.id) : onGenerate(type))}
+                disabled={busy || !file || (Boolean(generating) && !result)}
+                className="flex w-full cursor-pointer items-center gap-4 rounded-2xl py-3.5 pl-3 pr-12 text-left outline-none transition-opacity duration-500 focus-visible:outline-2 focus-visible:outline-lilac disabled:cursor-not-allowed"
+              >
+                <span className={`relative grid size-9 shrink-0 place-items-center rounded-full ${busy ? 'ring-light is-lit' : ''}`}>
+                  <Icon strokeWidth={1.6} className={`size-[19px] transition-colors duration-300 ${file ? 'text-lilac' : 'text-white/40'}`} />
+                </span>
+                <span className="min-w-0">
+                  <span className={`block text-[15px] ${file ? 'text-white' : 'text-white/55'}`}>{label}</span>
+                  <span role={busy ? 'status' : undefined} className="mt-0.5 block truncate text-[13px] text-white/55">
+                    {busy ? 'Creating…' : result ? `${result.detail}, ${ago(result.when)}` : about}
+                  </span>
+                </span>
+              </button>
+              {!busy && file && (
+                <span className="absolute right-2 top-1/2 flex -translate-y-1/2">
+                  {result ? (
+                    <span className="flex bg-[#0b0a18] opacity-0 transition-opacity duration-300 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:bg-transparent [@media(hover:none)]:opacity-100 rounded-full">
+                      <IconButton label={`Make new ${label.toLowerCase()}`} onClick={() => onGenerate(type)} disabled={Boolean(generating)}><RefreshCw className="size-4" /></IconButton>
+                      <IconButton label={`Delete ${label.toLowerCase()}`} danger onClick={() => onDelete(type, file.id)}><Trash2 className="size-4" /></IconButton>
+                    </span>
+                  ) : (
+                    <Plus aria-hidden="true" className="pointer-events-none mr-2.5 size-4 text-white/40 transition duration-300 group-hover:text-white" />
+                  )}
+                </span>
+              )}
+              {result && !busy && <ArrowUpRight aria-hidden="true" className="pointer-events-none absolute right-4.5 top-1/2 size-4 -translate-y-1/2 text-white/40 transition-opacity duration-300 group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:hidden" />}
+            </li>
+          );
+        })}
+      </ul>
+      {!file && <p className="text-balance px-5 pb-6 text-[13px] leading-relaxed text-white/55">Add a PDF first, then create any of these from it.</p>}
+    </>
+  );
 }

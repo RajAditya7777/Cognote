@@ -8,10 +8,10 @@ import Link from 'next/link';
 import AccountMenu from '@/components/account/AccountMenu';
 import Logo from '@/components/brand/Logo';
 import Planet from '@/components/space/Planet';
+import DeleteDialog from '@/components/ui/DeleteDialog';
 import Starfield from '@/components/space/Starfield';
 import { dive } from '@/components/space/dive';
 import { api } from '@/lib/client-api';
-import DeleteDialog from './_components/DeleteDialog';
 
 const EASE = [0.2, 0.7, 0.2, 1];
 
@@ -216,7 +216,7 @@ export default function NotebooksPage() {
             </section>
           )}
         </main>
-        {doomed && <DeleteDialog notebook={doomed} onDelete={remove} onClose={() => setDoomed(null)} />}
+        {doomed && <DeleteDialog title={`Delete “${doomed.title}”?`} text="Its sources, chats and study material go with it. This cannot be undone." onDelete={remove} onClose={() => setDoomed(null)} />}
       </div>
     </MotionConfig>
   );
