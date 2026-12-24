@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiError, route } from '@/lib/server/api';
 import { prisma } from '@/lib/server/prisma';
 
-const select = { id: true, email: true, name: true, username: true, customPrompt: true };
+const select = { id: true, email: true, name: true, username: true, picture: true, customPrompt: true };
 
 export const GET = route(async ({ userId }) => {
   const found = await prisma.user.findUnique({ where: { id: userId }, select: { ...select, password: true, googleId: true } });

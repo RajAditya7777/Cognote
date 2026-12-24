@@ -194,7 +194,7 @@ export function FinalCall() {
   );
 }
 
-export function Footer() {
+export function Footer({ signedIn }) {
   return (
     <footer className="relative z-10 bg-void px-4 py-14">
       <div className="mx-auto grid max-w-[1136px] gap-10 md:grid-cols-[1fr_auto]">
@@ -210,8 +210,17 @@ export function Footer() {
           <a href="#citations" className="hover:text-lilac">Citations</a>
           <a href="#study-tools" className="hover:text-lilac">Study tools</a>
           <a href="#languages" className="hover:text-lilac">Languages</a>
-          <Link href="/auth" className="hover:text-lilac">Log in</Link>
-          <Link href={SIGN_UP} className="hover:text-lilac">Sign up</Link>
+          {signedIn ? (
+            <>
+              <Link href="/notebooks" className="hover:text-lilac">My notebooks</Link>
+              <Link href="/profile" className="hover:text-lilac">Profile</Link>
+            </>
+          ) : (
+            <>
+              <Link href="/auth" className="hover:text-lilac">Log in</Link>
+              <Link href={SIGN_UP} className="hover:text-lilac">Sign up</Link>
+            </>
+          )}
         </nav>
       </div>
     </footer>

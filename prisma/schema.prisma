@@ -19,6 +19,7 @@ model User {
   // Goes up to sign out every device at once
   sessionVersion Int        @default(0)
   name           String?
+  picture        String? // address of the Google profile photo
   files          File[]     @relation("UserFiles")
   notes          Note[]     @relation("UserNotes")
   messages       Message[]

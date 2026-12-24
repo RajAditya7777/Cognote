@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { LogOut, User, ChevronLeft } from "lucide-react";
+import { LogOut, ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import Avatar from '@/components/account/Avatar';
 import Logo from '@/components/brand/Logo';
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -72,9 +73,7 @@ export default function DashboardHeader({ user, notebook, onRename }) {
                             <p className="text-sm font-medium text-white">{user?.name || 'User'}</p>
                             <p className="text-xs text-white/50">{user?.email}</p>
                         </div>
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-glow to-[#c04dff] flex items-center justify-center text-xs font-medium border border-line">
-                            {user?.name?.[0] || <User className="w-4 h-4" />}
-                        </div>
+                        <Avatar user={user} className="size-8" />
                     </Link>
                 </div>
             </div>

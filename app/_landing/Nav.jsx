@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
+import AccountMenu from '@/components/account/AccountMenu';
 import Logo from '@/components/brand/Logo';
 
 const LINKS = [
@@ -12,8 +14,17 @@ const LINKS = [
   ['Languages', '#languages'],
 ];
 
-export default function Nav() {
+export default function Nav({ user }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+
+  // The browser's Back button can show an old copy of this page, from before signing in or out.
+  useEffect(() => {
+    const refresh = (event) => event.persisted && router.refresh();
+    window.addEventListener('pageshow', refresh);
+    return () => window.removeEventListener('pageshow', refresh);
+  }, [router]);
+
   return (
     <header className="nav-in fixed inset-x-0 top-4 z-50 px-4 sm:top-8">
       <div className="mx-auto max-w-[1136px] rounded-[2rem] border border-white/5 bg-[rgb(8_6_20/0.62)] backdrop-blur-xl">
@@ -25,8 +36,17 @@ export default function Nav() {
             ))}
           </nav>
           <div className="flex items-center gap-2 sm:gap-5">
-            <Link href="/auth" className="hidden text-[13px] text-white/85 hover:text-lilac sm:block">Log in</Link>
-            <Link href="/auth?mode=signup" className="btn-light h-10 px-6 text-[13px]">Start free</Link>
+            {user ? (
+              <>
+                <Link href="/notebooks" className="btn-light hidden h-10 px-6 text-[13px] sm:inline-flex">My notebooks</Link>
+                <AccountMenu user={user} />
+              </>
+            ) : (
+              <>
+                <Link href="/auth" className="hidden text-[13px] text-white/85 hover:text-lilac sm:block">Log in</Link>
+                <Link href="/auth?mode=signup" className="btn-light h-10 px-6 text-[13px]">Start free</Link>
+              </>
+            )}
             <button
               type="button"
               onClick={() => setOpen(!open)}
@@ -40,7 +60,7 @@ export default function Nav() {
         </div>
         {open && (
           <nav aria-label="Mobile" className="flex flex-col px-6 pb-5 md:hidden">
-            {[...LINKS, ['Log in', '/auth']].map(([label, href]) => (
+            {(user ? LINKS : [...LINKS, ['Log in', '/auth']]).map(([label, href]) => (
               <a key={href} href={href} onClick={() => setOpen(false)} className="border-t border-white/5 py-3 text-white/85">{label}</a>
             ))}
           </nav>

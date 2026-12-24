@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, FileText, Clock, Trash2, User } from 'lucide-react';
+import { Plus, Search, FileText, Clock, Trash2 } from 'lucide-react';
 import Link from 'next/link';
+import AccountMenu from '@/components/account/AccountMenu';
 import Logo from '@/components/brand/Logo';
 import { FadeIn } from '@/components/ui/fade-in';
 import { api } from '@/lib/client-api';
@@ -11,12 +12,14 @@ import { api } from '@/lib/client-api';
 export default function NotebooksPage() {
     const router = useRouter();
     const [notebooks, setNotebooks] = useState([]);
+    const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState('');
     const [error, setError] = useState('');
 
     useEffect(() => {
         api('/notebooks').then(setNotebooks).catch((e) => setError(e.message)).finally(() => setLoading(false));
+        api('/me').then(setUser).catch((e) => setError(e.message));
     }, []);
 
     const handleCreateNotebook = async () => {
@@ -68,11 +71,9 @@ export default function NotebooksPage() {
         <div className="relative min-h-screen bg-void text-white">
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_100%_at_50%_0%,rgb(40_24_190/0.5),transparent)]" />
             {/* Header */}
-            <header className="h-16 border-b border-line flex items-center justify-between px-6 sticky top-0 bg-void/60 backdrop-blur-md z-10">
+            <header className="h-16 border-b border-line flex items-center justify-between px-6 sticky top-0 bg-void/60 backdrop-blur-md z-30">
                 <Link href="/" aria-label="Cognote home"><Logo /></Link>
-                <Link href="/profile" aria-label="Your profile" className="grid size-10 place-items-center rounded-full border border-line bg-panel-high text-lilac transition-colors hover:text-white">
-                    <User className="size-4" />
-                </Link>
+                {user && <AccountMenu user={user} />}
             </header>
 
             <main className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12">
