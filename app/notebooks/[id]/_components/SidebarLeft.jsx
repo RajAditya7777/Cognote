@@ -43,6 +43,9 @@ export default function SidebarLeft({ files, uploading, onUpload, onDeleteFile, 
                     {uploading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Plus className="w-5 h-5 mr-2" />}
                     {uploading ? 'Uploading...' : 'Add sources'}
                 </Button>
+                <p className="mt-3 text-xs text-white/40">
+                    Sources are sent to Groq and Google Gemini to create answers. Google may use them to improve its products, so do not add confidential documents.
+                </p>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2">
