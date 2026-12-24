@@ -120,8 +120,8 @@ export default function NotebookPage() {
 
   if (!notebook) {
     return (
-      <div className="min-h-screen bg-void flex flex-col items-center justify-center gap-4 text-white">
-        <p className="text-xl">{loadError || 'Loading...'}</p>
+      <div data-loading={loadError ? undefined : ''} className="min-h-screen bg-void flex flex-col items-center justify-center gap-4 text-white">
+        {loadError ? <p className="text-xl">{loadError}</p> : <><span className="ring-light is-lit relative size-20 rounded-full" /><p role="status" className="sr-only">Loading</p></>}
         {loadError && <Link href="/notebooks" className="underline text-white/70">Back to notebooks</Link>}
       </div>
     );
