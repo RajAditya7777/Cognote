@@ -1,9 +1,68 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ArrowLeft, Save, User, Mail, AtSign } from "lucide-react";
+import { ArrowLeft, Save, User, Mail, AtSign, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { api } from '@/lib/client-api';
+
+const inputClass = "w-full bg-void/60 border border-line rounded-xl py-3 px-4 text-white text-sm focus:outline-none focus:border-glow/50 transition-colors";
+
+function PasswordSection({ user, onSaved }) {
+    const [saving, setSaving] = useState(false);
+    const [result, setResult] = useState(null);
+
+    const save = async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        setSaving(true);
+        setResult(null);
+        try {
+            await api('/me/password', { method: 'PUT', body: Object.fromEntries(new FormData(form)) });
+            form.reset();
+            setResult({ ok: true, text: 'Password saved. Other devices have been signed out.' });
+            onSaved();
+        } catch (e) {
+            setResult({ text: e.message });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <form onSubmit={save} className="mt-10 bg-panel rounded-2xl p-6 border border-line">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+                <KeyRound className="w-5 h-5 text-lilac" />
+                Sign-in
+            </h2>
+            <p className="text-white/60 text-sm mt-2 mb-6">
+                {!user.usesGoogle
+                    ? "You sign in with your email and password."
+                    : user.hasPassword
+                        ? "You can sign in with Google or with your password. Both open this account."
+                        : "You sign in with Google. Add a password if you also want to sign in with your email."}
+            </p>
+            <input type="email" name="email" autoComplete="username" value={user.email} readOnly hidden />
+            <div className="space-y-4">
+                {user.hasPassword && (
+                    <label className="block text-sm text-white/70">
+                        Current password
+                        <input type="password" name="current" autoComplete="current-password" required className={`${inputClass} mt-2`} />
+                    </label>
+                )}
+                <label className="block text-sm text-white/70">
+                    New password
+                    <input type="password" name="password" autoComplete="new-password" minLength={8} required className={`${inputClass} mt-2`} />
+                </label>
+            </div>
+            <div className="mt-6 flex items-center justify-between gap-4">
+                <p role="status" className={`text-sm ${result?.ok ? "text-green-400" : "text-red-400"}`}>{result?.text}</p>
+                <button type="submit" disabled={saving} className="shrink-0 bg-white text-black hover:bg-white/90 font-medium py-3 px-6 rounded-xl transition-colors disabled:opacity-50">
+                    {user.hasPassword ? "Change password" : "Add password"}
+                </button>
+            </div>
+        </form>
+    );
+}
 
 export default function ProfilePage() {
     const [user, setUser] = useState(null);
@@ -141,6 +200,8 @@ export default function ProfilePage() {
                         </button>
                     </div>
                 </form>
+
+                {user && <PasswordSection user={user} onSaved={() => setUser({ ...user, hasPassword: true })} />}
             </div>
         </div>
     );

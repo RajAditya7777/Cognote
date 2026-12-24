@@ -5,9 +5,10 @@ import { prisma } from '@/lib/server/prisma';
 const select = { id: true, email: true, name: true, username: true, customPrompt: true };
 
 export const GET = route(async ({ userId }) => {
-  const user = await prisma.user.findUnique({ where: { id: userId }, select });
-  if (!user) throw new ApiError(401, 'Please sign in');
-  return user;
+  const found = await prisma.user.findUnique({ where: { id: userId }, select: { ...select, password: true, googleId: true } });
+  if (!found) throw new ApiError(401, 'Please sign in');
+  const { password, googleId, ...user } = found;
+  return { ...user, hasPassword: Boolean(password), usesGoogle: Boolean(googleId) };
 });
 
 const body = z.object({

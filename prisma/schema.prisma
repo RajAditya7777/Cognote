@@ -12,19 +12,22 @@ datasource db {
 }
 
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  password     String
-  name         String?
-  files        File[]     @relation("UserFiles")
-  notes        Note[]     @relation("UserNotes")
-  messages     Message[]
-  username     String?    @unique
-  customPrompt String?    @db.Text
-  notebooks    Notebook[]
-  todos        Todo[]
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id             String     @id @default(cuid())
+  email          String     @unique
+  password       String? // empty for people who only use Google
+  googleId       String?    @unique
+  // Goes up to sign out every device at once
+  sessionVersion Int        @default(0)
+  name           String?
+  files          File[]     @relation("UserFiles")
+  notes          Note[]     @relation("UserNotes")
+  messages       Message[]
+  username       String?    @unique
+  customPrompt   String?    @db.Text
+  notebooks      Notebook[]
+  todos          Todo[]
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 }
 
 model Notebook {

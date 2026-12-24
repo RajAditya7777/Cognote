@@ -11,6 +11,16 @@ One Next.js app: pages in `app/`, API in `app/api/`, server-only code in `lib/se
 3. `npx prisma migrate deploy` to create the tables
 4. `npm run dev`, then open http://localhost:3000
 
+## Google sign-in (optional)
+
+Without these two settings, the Google button stays hidden.
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a client of type **Web application**.
+2. Under **Authorized redirect URIs**, add `http://localhost:3000/api/auth/google/callback`, and the same path on your live address.
+3. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then restart.
+
+**One account per email** (`lib/server/google.js`): Google and password sign-in open the same account. Emails are not verified at sign-up, so the first Google sign-in on a password account removes that password and signs out other devices; a new one can be set on the profile page. Signing up or logging in by password with a Google-only email leads to Google, never to a second account.
+
 ## How the AI part works
 
 - **Passages** (`lib/server/passages.js`): each source is split into passages with page numbers. A question is sent with only the best matching ones, which keeps requests small and makes citations possible.

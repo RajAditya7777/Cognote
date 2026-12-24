@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ApiError, route } from '@/lib/server/api';
+import { googleEnabled } from '@/lib/server/google';
 import { prisma } from '@/lib/server/prisma';
 import { clientIp, rateLimit } from '@/lib/server/rate-limit';
 import { SESSION_COOKIE, sessionCookie, signSession } from '@/lib/session';
@@ -24,11 +25,15 @@ export const POST = route(
     const user =
       (await prisma.user.findUnique({ where: { email } })) ??
       (await prisma.user.findUnique({ where: { email: lower } }));
+    // Sent on to Google, which opens this same account.
+    if (user?.googleId && !user.password && googleEnabled()) {
+      throw new ApiError(409, 'This email uses Google sign-in', { google: true });
+    }
     const valid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
     if (!user || !valid) throw new ApiError(401, 'Incorrect email or password');
 
     const res = NextResponse.json({ user: { id: user.id, email: user.email, name: user.name } });
-    res.cookies.set(SESSION_COOKIE, signSession(user.id), sessionCookie);
+    res.cookies.set(SESSION_COOKIE, signSession(user), sessionCookie);
     return res;
   },
   { auth: false, body },

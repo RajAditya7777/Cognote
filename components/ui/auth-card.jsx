@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import Logo from '@/components/brand/Logo';
-import { api } from '@/lib/client-api';
+import { api, signInWithGoogle } from '@/lib/client-api';
 import { safeRedirect } from '@/lib/safe-redirect';
 
 const COPY = {
@@ -45,18 +45,60 @@ function Field({ label, hint, children, ...props }) {
   );
 }
 
-export default function AuthCard({ initialMode = 'login' }) {
+// Google's own logo; its rules do not allow recolouring it.
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-5" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+      <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+      <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+    </svg>
+  );
+}
+
+const redirectTarget = () => safeRedirect(new URLSearchParams(window.location.search).get('redirect'));
+
+export default function AuthCard({ initialMode = 'login', initialError = '', google = false }) {
   const [mode, setMode] = useState(initialMode);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  // Shown above the Google button, where people look after coming back from Google.
+  const [googleError, setGoogleError] = useState(initialError);
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const copy = COPY[mode];
   const signUp = mode === 'register';
+
+  const openGoogle = async (email) => {
+    setError('');
+    setGoogleError('');
+    setLoading(true);
+    try {
+      await signInWithGoogle({ email, redirect: redirectTarget() });
+    } catch (e) {
+      setNotice('');
+      (email ? setError : setGoogleError)(e.message);
+      setLoading(false);
+    }
+  };
+
+  // The browser's Back button can bring this page back exactly as it was left.
+  useEffect(() => {
+    const reset = (event) => {
+      if (!event.persisted) return;
+      setLoading(false);
+      setNotice('');
+    };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const submit = async (event) => {
     event.preventDefault();
     const { firstName = '', lastName = '', email, password } = Object.fromEntries(new FormData(event.currentTarget));
     setError('');
+    setGoogleError('');
     setLoading(true);
     try {
       const name = `${firstName} ${lastName}`.trim();
@@ -65,8 +107,13 @@ export default function AuthCard({ initialMode = 'login' }) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       document.cookie = 'token=; path=/; max-age=0';
-      window.location.assign(safeRedirect(new URLSearchParams(window.location.search).get('redirect')));
+      window.location.assign(redirectTarget());
     } catch (e) {
+      if (e.google) {
+        setNotice('This email uses Google. Opening Google to take you to your account…');
+        await openGoogle(email);
+        return;
+      }
       setError(e.message);
       setLoading(false);
     }
@@ -95,7 +142,26 @@ export default function AuthCard({ initialMode = 'login' }) {
           <h1 className="text-center text-3xl font-medium tracking-[-0.02em] text-white">{copy.title}</h1>
           <p className="mt-3 text-center text-white/70">{copy.subtitle}</p>
 
-          <form key={mode} onSubmit={submit} className="mt-10 space-y-6">
+          {googleError && <p role="alert" className="mt-8 rounded-xl bg-red-500/12 px-4 py-3 text-sm text-red-300">{googleError}</p>}
+
+          {google && (
+            <>
+              <button
+                type="button"
+                onClick={() => openGoogle()}
+                disabled={loading}
+                className={`${googleError ? 'mt-4' : 'mt-10'} flex h-14 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] font-medium text-[#e3e3e3] transition hover:bg-[#1e1f20] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lilac disabled:opacity-60`}
+              >
+                <span className="grid size-8 place-items-center rounded-full bg-white"><GoogleLogo /></span>
+                Continue with Google
+              </button>
+              <div className="mt-8 flex items-center gap-4 text-sm text-white/60">
+                <span className="h-px flex-1 bg-white/15" />or<span className="h-px flex-1 bg-white/15" />
+              </div>
+            </>
+          )}
+
+          <form key={mode} onSubmit={submit} className={`space-y-6 ${google ? 'mt-8' : 'mt-10'}`}>
             {signUp && (
               <div className="grid grid-cols-2 gap-4">
                 <Field label="First name" name="firstName" autoComplete="given-name" maxLength={40} placeholder="Asha" />
@@ -123,6 +189,7 @@ export default function AuthCard({ initialMode = 'login' }) {
               </button>
             </Field>
 
+            {notice && <p role="status" className="rounded-xl bg-glow/15 px-4 py-3 text-sm text-lilac">{notice}</p>}
             {error && <p role="alert" className="rounded-xl bg-red-500/12 px-4 py-3 text-sm text-red-300">{error}</p>}
 
             <button type="submit" disabled={loading} className="flex h-14 w-full cursor-pointer items-center justify-center rounded-xl bg-white font-medium text-black transition hover:bg-lilac focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lilac disabled:opacity-60">
@@ -132,7 +199,7 @@ export default function AuthCard({ initialMode = 'login' }) {
 
           <p className="mt-8 text-center text-white/70">
             {copy.question}{' '}
-            <button type="button" onClick={() => { setMode(signUp ? 'login' : 'register'); setError(''); }} className="cursor-pointer font-medium text-white hover:underline">
+            <button type="button" onClick={() => { setMode(signUp ? 'login' : 'register'); setError(''); setGoogleError(''); }} className="cursor-pointer font-medium text-white hover:underline">
               {copy.other}
             </button>
           </p>
