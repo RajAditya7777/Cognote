@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { makeFlashcards, makeQuiz, summarize } from '@/lib/server/ai';
 import { ApiError, loadSources, requireNotebook, route } from '@/lib/server/api';
 import { prisma } from '@/lib/server/prisma';
-import { limitAiUse } from '@/lib/server/rate-limit';
+import { limitAiUse, refundAiUse } from '@/lib/server/rate-limit';
 
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 const body = z.object({
   type: z.enum(['summary', 'flashcards', 'quiz']),
@@ -22,17 +22,22 @@ export const POST = route(
 
     // Results are still stored per source; the first chosen source holds them.
     const fileId = fileIds[0] ?? files[0].id;
-    if (type === 'summary') {
-      const content = await summarize(input);
-      await prisma.summary.upsert({ where: { fileId }, update: { content }, create: { fileId, content } });
-    } else {
-      const table = type === 'quiz' ? prisma.quiz : prisma.flashcard;
-      const items =
-        type === 'quiz' ? await makeQuiz({ ...input, count: 5 }) : await makeFlashcards({ ...input, count: 10 });
-      await prisma.$transaction([
-        table.deleteMany({ where: { fileId } }),
-        table.createMany({ data: items.map((item) => ({ ...item, fileId })) }),
-      ]);
+    try {
+      if (type === 'summary') {
+        const content = await summarize(input);
+        await prisma.summary.upsert({ where: { fileId }, update: { content }, create: { fileId, content } });
+      } else {
+        const table = type === 'quiz' ? prisma.quiz : prisma.flashcard;
+        const items =
+          type === 'quiz' ? await makeQuiz({ ...input, count: 5 }) : await makeFlashcards({ ...input, count: 10 });
+        await prisma.$transaction([
+          table.deleteMany({ where: { fileId } }),
+          table.createMany({ data: items.map((item) => ({ ...item, fileId })) }),
+        ]);
+      }
+    } catch (error) {
+      await refundAiUse(userId);
+      throw error;
     }
     return { type, fileId };
   },

@@ -14,7 +14,7 @@ One Next.js app: pages in `app/`, API in `app/api/`, server-only code in `lib/se
 ## How the AI part works
 
 - **Passages** (`lib/server/passages.js`): each source is split into passages with page numbers. A question is sent with only the best matching ones, which keeps requests small and makes citations possible.
-- **Model switching** (`lib/server/models.js`): requests go to the first available model: `gpt-oss-120b`, `qwen3.8-27b`, Gemini Flash, then `gpt-oss-20b`. One that hits its limit is skipped until it is free again. Without a `GEMINI_API_KEY`, Gemini is left out.
+- **Model switching** (`lib/server/models.js`): requests go to the first available model: `gpt-oss-120b`, `qwen3.8-27b`, `gemini-3.5-flash-lite`, then `gpt-oss-20b`. One that hits its limit is skipped until it is free again. Without a `GEMINI_API_KEY`, Gemini is left out.
 - **Before a public launch**: on Gemini's free plan, Google may use the content to improve its products, and its terms rule out apps aimed at under-18s and users in the EEA, UK and Switzerland. Use a paid plan or leave the key empty in those cases.
 - **Fair use**: each person can make 50 AI requests a day, because Groq's free limits are shared by everyone.
 

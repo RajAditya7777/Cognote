@@ -44,7 +44,6 @@ model Notebook {
 model File {
   id            String      @id @default(cuid())
   filename      String
-  filepath      String? // legacy: old Render upload path, no longer written
   extractedText String?     @db.Text // pages are separated by form feeds (\f)
   userId        String
   user          User        @relation("UserFiles", fields: [userId], references: [id], onDelete: Cascade)

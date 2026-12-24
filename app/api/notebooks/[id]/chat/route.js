@@ -4,9 +4,9 @@ import { answerQuestion } from '@/lib/server/ai';
 import { loadSources, requireNotebook, route } from '@/lib/server/api';
 import { notebookMessages } from '@/lib/server/messages';
 import { prisma } from '@/lib/server/prisma';
-import { limitAiUse } from '@/lib/server/rate-limit';
+import { limitAiUse, refundAiUse } from '@/lib/server/rate-limit';
 
-export const maxDuration = 180;
+export const maxDuration = 300;
 
 const body = z.object({
   message: z.string().trim().min(1, 'Message is required').max(4000, 'Keep messages under 4,000 characters'),
@@ -28,6 +28,9 @@ export const POST = route(
     const abort = new AbortController();
     const { passages, stream } = await answerQuestion({
       files, history, message, customPrompt: user?.customPrompt, signal: abort.signal,
+    }).catch(async (error) => {
+      await refundAiUse(userId);
+      throw error;
     });
 
     const encoder = new TextEncoder();
@@ -50,7 +53,7 @@ export const POST = route(
           // Saved together, so a failed answer never leaves an orphaned question.
           const [, answer] = await prisma.$transaction([
             prisma.message.create({ data: { userId, notebookId, role: 'user', content: message, createdAt: askedAt } }),
-            prisma.message.create({ data: { userId, notebookId, role: 'assistant', content, citations } }),
+            prisma.message.create({ data: { userId, notebookId, role: 'assistant', content, citations, createdAt: new Date() } }),
             prisma.notebook.update({ where: { id: notebookId }, data: { updatedAt: new Date() } }),
           ]);
           send({ message: { id: answer.id, role: answer.role, content, citations } });
@@ -58,6 +61,7 @@ export const POST = route(
         } catch (error) {
           if (abort.signal.aborted) return; // the reader left
           console.error('Chat stream failed', error);
+          await refundAiUse(userId).catch(console.error);
           send({ error: 'The answer was interrupted. Please try again.' });
           controller.close();
         }
