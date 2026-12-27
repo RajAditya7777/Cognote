@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Read while the app runs, to set up people's own databases.
+  outputFileTracingIncludes: { "/api/**": ["./prisma/migrations/**/*"] },
   async headers() {
     return [
       {

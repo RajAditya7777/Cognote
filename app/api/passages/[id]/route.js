@@ -1,9 +1,9 @@
 import { ApiError, route } from '@/lib/server/api';
-import { prisma } from '@/lib/server/prisma';
+import { db } from '@/lib/server/context';
 
 /** A cited passage with the rest of its page around it. */
 export const GET = route(async ({ userId, params }) => {
-  const chunk = await prisma.chunk.findFirst({
+  const chunk = await db.chunk.findFirst({
     where: { id: params.id, file: { userId } },
     include: { file: { select: { filename: true, extractedText: true } } },
   });
@@ -19,4 +19,4 @@ export const GET = route(async ({ userId, params }) => {
     passage: chunk.content,
     after: text.slice(end),
   };
-});
+}, { data: true });

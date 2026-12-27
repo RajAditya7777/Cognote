@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import { normalizeCitations } from '@/lib/citations';
-import { answerQuestion } from '@/lib/server/ai';
 import { loadSources, requireNotebook, route } from '@/lib/server/api';
+import { db } from '@/lib/server/context';
 import { notebookMessages } from '@/lib/server/messages';
 import { prisma } from '@/lib/server/prisma';
 import { limitAiUse, refundAiUse } from '@/lib/server/rate-limit';
+import { replyAsTutor } from '@/lib/server/tutor';
 
 export const maxDuration = 300;
+
+const WORTH_KEEPING = 600; // characters
+const CUT_NOTE = '\n\n*The answer stopped here. Say “continue” for the rest.*';
 
 const body = z.object({
   message: z.string().trim().min(1, 'Message is required').max(4000, 'Keep messages under 4,000 characters'),
@@ -16,18 +20,18 @@ const body = z.object({
 /** Replies with one JSON object per line: { text } pieces, then { message } or { error }. */
 export const POST = route(
   async ({ userId, params, body: { message, fileIds } }) => {
-    const { id: notebookId } = await requireNotebook(userId, params.id);
+    const { id: notebookId, customPrompt: plan } = await requireNotebook(userId, params.id);
     const [files, history, user] = await Promise.all([
       loadSources(userId, notebookId, fileIds),
-      notebookMessages(userId, notebookId, 6),
+      notebookMessages(userId, notebookId, 24),
       prisma.user.findUnique({ where: { id: userId }, select: { customPrompt: true } }),
     ]);
     await limitAiUse(userId);
 
     const askedAt = new Date();
     const abort = new AbortController();
-    const { passages, stream } = await answerQuestion({
-      files, history, message, customPrompt: user?.customPrompt, signal: abort.signal,
+    const { passages, stream, plan: newPlan } = await replyAsTutor({
+      files, history, message, customPrompt: user?.customPrompt, plan, signal: abort.signal,
     }).catch(async (error) => {
       await refundAiUse(userId);
       throw error;
@@ -39,9 +43,16 @@ export const POST = route(
         const send = (data) => controller.enqueue(encoder.encode(`${JSON.stringify(data)}\n`));
         try {
           let content = '';
-          for await (const text of stream) {
-            content += text;
-            send({ text });
+          try {
+            for await (const text of stream) {
+              content += text;
+              send({ text });
+            }
+          } catch (error) {
+            // Most of a lesson is worth keeping, and the tutor can go on from where it stopped.
+            if (abort.signal.aborted || content.length < WORTH_KEEPING) throw error;
+            console.warn('Answer cut short', error.message);
+            content += CUT_NOTE;
           }
           if (!content.trim()) throw new Error('Empty answer');
           content = normalizeCitations(content);
@@ -51,12 +62,12 @@ export const POST = route(
             .filter((c) => cited.has(c.n));
 
           // Saved together, so a failed answer never leaves an orphaned question.
-          const [, answer] = await prisma.$transaction([
-            prisma.message.create({ data: { userId, notebookId, role: 'user', content: message, createdAt: askedAt } }),
-            prisma.message.create({ data: { userId, notebookId, role: 'assistant', content, citations, createdAt: new Date() } }),
-            prisma.notebook.update({ where: { id: notebookId }, data: { updatedAt: new Date() } }),
+          const [, answer] = await db.$transaction([
+            db.message.create({ data: { userId, notebookId, role: 'user', content: message, createdAt: askedAt } }),
+            db.message.create({ data: { userId, notebookId, role: 'assistant', content, citations, createdAt: new Date() } }),
+            db.notebook.update({ where: { id: notebookId }, data: { updatedAt: new Date(), ...(newPlan && { customPrompt: newPlan }) } }),
           ]);
-          send({ message: { id: answer.id, role: answer.role, content, citations } });
+          send({ message: { id: answer.id, role: answer.role, content, citations, ...(newPlan && { plan: newPlan }) } });
           controller.close();
         } catch (error) {
           if (abort.signal.aborted) return; // the reader left
@@ -74,5 +85,5 @@ export const POST = route(
       headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' },
     });
   },
-  { body },
+  { body, data: true },
 );

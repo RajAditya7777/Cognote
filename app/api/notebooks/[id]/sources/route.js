@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ApiError, requireNotebook, route } from '@/lib/server/api';
+import { db } from '@/lib/server/context';
 import { splitIntoPassages } from '@/lib/server/passages';
-import { prisma } from '@/lib/server/prisma';
 import { rateLimit } from '@/lib/server/rate-limit';
 import { MAX_SOURCE_LENGTH } from '@/lib/limits';
 
@@ -19,12 +19,12 @@ const body = z.object({
 export const POST = route(
   async ({ userId, params, body: { filename, text } }) => {
     const { id } = await requireNotebook(userId, params.id);
-    if ((await prisma.file.count({ where: { notebookId: id } })) >= MAX_SOURCES) {
+    if ((await db.file.count({ where: { notebookId: id } })) >= MAX_SOURCES) {
       throw new ApiError(400, `A notebook can hold up to ${MAX_SOURCES} sources`);
     }
     await rateLimit(`upload:${userId}`, 100, 86400, 'You have added many sources today. Please come back tomorrow.');
-    const [file] = await prisma.$transaction([
-      prisma.file.create({
+    const [file] = await db.$transaction([
+      db.file.create({
         data: {
           filename,
           extractedText: text,
@@ -34,9 +34,9 @@ export const POST = route(
         },
         select: { id: true, filename: true, createdAt: true },
       }),
-      prisma.notebook.update({ where: { id }, data: { updatedAt: new Date() } }),
+      db.notebook.update({ where: { id }, data: { updatedAt: new Date() } }),
     ]);
     return NextResponse.json(file, { status: 201 });
   },
-  { body },
+  { body, data: true },
 );

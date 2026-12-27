@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { LogOut, NotebookText, User } from 'lucide-react';
+import { KeyRound, LogOut, NotebookText, User } from 'lucide-react';
 import { logout } from '@/lib/client-api';
 import Avatar from './Avatar';
 
@@ -64,6 +64,9 @@ export default function AccountMenu({ user }) {
             <p className="truncate text-xs text-white/60">{user.email}</p>
           </div>
           <Link href="/notebooks" className={ITEM}><NotebookText className="size-4 text-lilac" />My notebooks</Link>
+          {/* A full page load, so that it also works from inside the notebooks. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/notebooks?keys" className={ITEM}><KeyRound className="size-4 text-lilac" />Your keys</a>
           <Link href="/profile" className={ITEM}><User className="size-4 text-lilac" />Profile</Link>
           <button type="button" onClick={leave} disabled={leaving} className={ITEM}><LogOut className="size-4 text-lilac" />Log out</button>
           {error && <p role="alert" className="px-3 py-2 text-xs text-red-300">{error}</p>}

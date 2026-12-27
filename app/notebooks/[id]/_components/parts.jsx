@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Maximize2, Minimize2, Trash2, X } from 'lucide-react';
+import { Maximize2, Minimize2, RefreshCw, Trash2, X } from 'lucide-react';
 
 export const EASE = [0.2, 0.7, 0.2, 1];
+export const PANEL_BUTTON = 'flex h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full border border-white/12 text-sm text-white/90 outline-none transition-colors hover:bg-white/7 focus-visible:outline-2 focus-visible:outline-white/70 disabled:cursor-default disabled:opacity-50';
 
 export function IconButton({ label, danger = false, className = '', children, ...props }) {
   return (
@@ -17,16 +18,17 @@ export function IconButton({ label, danger = false, className = '', children, ..
   );
 }
 
-/** The frame around an opened quiz, card set or summary. It can fill the whole window. */
-export function StudyPanel({ title, actions, onClose, onDelete, children }) {
+/** The frame around whatever is open beside the chat. It can fill the whole window. */
+export function StudyPanel({ title, actions, wide = false, onClose, onDelete, onRemake, children }) {
   const [full, setFull] = useState(false);
   return (
-    <section aria-label={title} className={`panel-in flex flex-col px-5 pb-5 ${full ? 'fixed inset-0 z-50 bg-void' : 'absolute inset-0 touch-flat:fixed touch-flat:z-50 touch-flat:bg-void'}`}>
-      <div className="flex h-12 shrink-0 items-center justify-between">
+    <section aria-label={title} className={`flex flex-col px-5 pb-5 ${full ? 'study-full fixed inset-0 z-50 bg-ink' : 'absolute inset-0'}`}>
+      <div className="flex h-14 shrink-0 items-center justify-between">
         <h2 className="text-[17px] font-medium text-white">{title}</h2>
         <div className="-mr-2 flex">
           {actions}
-          <IconButton label={`Delete ${title.toLowerCase()}`} danger onClick={onDelete}><Trash2 className="size-4" /></IconButton>
+          {onRemake && <IconButton label={`Make new ${title.toLowerCase()}`} onClick={onRemake}><RefreshCw className="size-4" /></IconButton>}
+          {onDelete && <IconButton label={`Delete ${title.toLowerCase()}`} danger onClick={onDelete}><Trash2 className="size-4" /></IconButton>}
           <span className="hidden lg:block">
             <IconButton label={full ? 'Make smaller' : 'Fill the window'} onClick={() => setFull(!full)}>
               {full ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -35,7 +37,7 @@ export function StudyPanel({ title, actions, onClose, onDelete, children }) {
           <IconButton label="Close" onClick={onClose}><X className="size-[18px]" /></IconButton>
         </div>
       </div>
-      <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col pt-4 touch-flat:pt-1 ${full ? 'max-w-2xl' : ''}`}>{children}</div>
+      <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col pt-4 touch-flat:pt-1 ${full ? (wide ? 'max-w-6xl' : 'max-w-2xl') : ''}`}>{children}</div>
     </section>
   );
 }

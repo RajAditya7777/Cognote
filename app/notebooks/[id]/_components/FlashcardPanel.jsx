@@ -29,7 +29,7 @@ function Face({ side, size, children, hint }) {
   );
 }
 
-export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
+export default function FlashcardPanel({ flashcards, onClose, onDelete, onRemake }) {
   const [index, setIndex] = useState(0);
   const [way, setWay] = useState(1); // 1 going forward, -1 going back
   const [flipped, setFlipped] = useState(false);
@@ -68,7 +68,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete }) {
   if (!card) return null;
 
   return (
-    <StudyPanel title="Flashcards" onClose={onClose} onDelete={onDelete}>
+    <StudyPanel title="Flashcards" onClose={onClose} onDelete={onDelete} onRemake={onRemake}>
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden">
         <div className="relative mb-8 h-full max-h-[30rem] w-full max-w-[24rem] touch-flat:max-w-[34rem]">
           {/* The cards still waiting underneath. */}

@@ -7,6 +7,7 @@ import { Plus, Search, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import AccountMenu from '@/components/account/AccountMenu';
 import Logo from '@/components/brand/Logo';
+import { KeysButton, useKeys } from '@/components/keys/KeysProvider';
 import Planet from '@/components/space/Planet';
 import DeleteDialog from '@/components/ui/DeleteDialog';
 import Starfield from '@/components/space/Starfield';
@@ -119,6 +120,8 @@ function NewRing({ creating, onCreate, large = false }) {
 
 export default function NotebooksPage() {
   const router = useRouter();
+  const { saves, show } = useKeys();
+  const [locked, setLocked] = useState(false); // no working database to load from
   const [notebooks, setNotebooks] = useState(null); // null until loaded
   const [user, setUser] = useState(null);
   const [query, setQuery] = useState('');
@@ -127,9 +130,14 @@ export default function NotebooksPage() {
   const [doomed, setDoomed] = useState(null); // the notebook the delete dialog is about
 
   useEffect(() => {
-    api('/notebooks').then(setNotebooks).catch((e) => setError(e.message));
     api('/me').then(setUser).catch((e) => setError(e.message));
   }, []);
+
+  useEffect(() => {
+    api('/notebooks')
+      .then((list) => { setNotebooks(list); setLocked(false); setError(''); })
+      .catch((e) => (e.key ? setLocked(true) : setError(e.message)));
+  }, [saves]);
 
   const create = async (event) => {
     const button = event.currentTarget;
@@ -168,7 +176,7 @@ export default function NotebooksPage() {
         <header className="nav-in sticky top-4 z-30 px-4 [animation-delay:0.1s] sm:top-6">
           <div className="mx-auto flex h-[60px] max-w-[1136px] items-center justify-between rounded-full border border-white/5 bg-[rgb(8_6_20/0.62)] pl-6 pr-2.5 backdrop-blur-xl">
             <Link href="/" aria-label="Cognote home"><Logo className="text-[15px]" /></Link>
-            {user && <AccountMenu user={user} />}
+            <div className="flex items-center gap-2"><KeysButton />{user && <AccountMenu user={user} />}</div>
           </div>
         </header>
 
@@ -176,7 +184,15 @@ export default function NotebooksPage() {
           <h1 className="sr-only">My notebooks</h1>
           {error && <p role="alert" className="mx-auto mb-6 max-w-[1136px] rounded-2xl bg-red-500/12 px-5 py-3 text-sm text-red-300">{error}</p>}
 
-          {!notebooks && !error && (
+          {locked && !notebooks && (
+            <section className="hero-in mx-auto flex min-h-[72svh] max-w-md flex-col items-center justify-center text-center">
+              <h2 className="text-balance text-[clamp(2rem,5vw,3rem)] font-medium leading-[1.1] tracking-[-0.03em]">Connect your keys to begin</h2>
+              <p className="mt-5 leading-relaxed text-white/65">Cognote runs on your own free Groq, Gemini and Neon accounts. Each one comes with a short guide.</p>
+              <button type="button" onClick={() => show()} className="btn-light mt-9 h-14 px-10">Connect keys</button>
+            </section>
+          )}
+
+          {!notebooks && !error && !locked && (
             <div role="status" className="grid min-h-[70svh] place-items-center">
               <span className="ring-light is-lit relative size-24 rounded-full" />
               <span className="sr-only">Loading your notebooks</span>

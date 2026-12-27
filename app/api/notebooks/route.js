@@ -1,12 +1,14 @@
 import { route } from '@/lib/server/api';
-import { prisma } from '@/lib/server/prisma';
+import { db } from '@/lib/server/context';
 
 const include = { _count: { select: { files: true } } };
 
 export const GET = route(({ userId }) =>
-  prisma.notebook.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' }, include }),
+  db.notebook.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' }, include }),
+  { data: true },
 );
 
 export const POST = route(({ userId }) =>
-  prisma.notebook.create({ data: { userId, title: 'Untitled Notebook' }, include }),
+  db.notebook.create({ data: { userId, title: 'Untitled Notebook' }, include }),
+  { data: true },
 );

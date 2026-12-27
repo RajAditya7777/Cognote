@@ -1,0 +1,9 @@
+/* The keys popup comes up softly while a line of light, like first light on a planet, opens along its top edge. */
+.keys { animation: keys-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.keys::backdrop { background: rgb(2 1 13 / 0.72); backdrop-filter: blur(6px); animation: keys-fade 0.3s; }
+.keys::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent 8%, #8f6bff 32%, #fff 50%, #8f6bff 68%, transparent 92%); animation: keys-light 0.9s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.keys[data-closing], .keys[data-closing]::backdrop { opacity: 0; transition: opacity 0.18s; }
+
+@keyframes keys-up { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@keyframes keys-fade { from { opacity: 0; } }
+@keyframes keys-light { from { opacity: 0; transform: scaleX(0); } }

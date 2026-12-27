@@ -27,8 +27,23 @@ model User {
   customPrompt   String?    @db.Text
   notebooks      Notebook[]
   todos          Todo[]
+  keys           UserKey[]
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
+}
+
+// The AI keys and database each person brings, see lib/server/keys.js.
+model UserKey {
+  userId    String
+  kind      String // 'groq', 'gemini' or 'database'
+  secret    String // encrypted, see lib/server/vault.js
+  hint      String // enough to recognise it, never enough to use it
+  works     Boolean  @default(true) // false once its provider has refused it
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, kind])
 }
 
 model Notebook {
@@ -39,6 +54,7 @@ model Notebook {
   user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   files        File[]
   messages     Message[]
+  notes        Note[]
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -57,6 +73,7 @@ model File {
   summary       Summary?
   flashcards    Flashcard[]
   quiz          Quiz[]
+  materials     Material[]
   chunks        Chunk[]
   messages      Message[]
   createdAt     DateTime    @default(now())
@@ -67,17 +84,36 @@ model File {
 }
 
 model Note {
-  id        String   @id @default(cuid())
-  content   String   @db.Text
-  fileId    String?
-  file      File?    @relation("FileNotes", fields: [fileId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User     @relation("UserNotes", fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String    @id @default(cuid())
+  title      String?   @db.Text // the question, when it is a saved answer
+  content    String    @db.Text
+  citations  Json? // same as on Message
+  messageId  String?   @unique // the answer it was saved from; not a relation, so the note outlives the chat
+  notebookId String?
+  notebook   Notebook? @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  fileId     String?
+  file       File?     @relation("FileNotes", fields: [fileId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation("UserNotes", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([userId])
   @@index([fileId])
+  @@index([notebookId])
+}
+
+// A mind map or an exam sheet, see lib/server/ai.js for what `data` holds.
+model Material {
+  id        String   @id @default(cuid())
+  type      String // 'mindmap' or 'exam'
+  data      Json
+  fileId    String
+  file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([fileId, type])
 }
 
 model Summary {
@@ -172,8 +208,8 @@ model Chunk {
   @@index([fileId, position])
 }
 
-// Models that hit a Groq limit, and when they may be used again.
+// Models that hit a limit, and when they may be used again.
 model ModelCooldown {
-  model String   @id
+  model String   @id // "<user>:<model>", because every key has its own limits
   until DateTime
 }

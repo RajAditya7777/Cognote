@@ -4,9 +4,18 @@ import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import 'katex/dist/katex.min.css';
 import { normalizeCitations } from '@/lib/citations';
+import { parseDiagram } from '@/lib/diagram';
 import { normalizeMath, outsideMath } from '@/lib/math';
+import Diagram from './Diagram';
 
 const PREFIX = '#cite-';
+
+/** A code block, or the diagram it describes. Defined out here so a diagram does not animate again on every update. */
+function Block({ children }) {
+  if (children?.props?.className !== 'language-diagram') return <pre>{children}</pre>;
+  const diagram = parseDiagram(String(children.props.children));
+  return diagram && <Diagram diagram={diagram} />;
+}
 
 /** Shows AI text as Markdown, with formulas as maths. [1] becomes a button that opens the cited passage. */
 export default function Answer({ content, citations, onCite }) {
@@ -21,6 +30,7 @@ export default function Answer({ content, citations, onCite }) {
         rehypePlugins={[[rehypeKatex, { strict: false, errorColor: 'inherit' }]]}
         disallowedElements={['img']} // an image address in an answer could send data to another site
         components={{
+          pre: Block,
           a({ href, children }) {
             const citation = href?.startsWith(PREFIX) && byNumber.get(href.slice(PREFIX.length));
             if (!citation) return <a href={href} target="_blank" rel="noreferrer" className="underline">{children}</a>;

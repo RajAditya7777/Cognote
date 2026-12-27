@@ -4,27 +4,36 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { FileText, LayoutGrid, MessageCircle, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import DeleteDialog from '@/components/ui/DeleteDialog';
 import { api } from '@/lib/client-api';
+import { QUIZ_SIZES } from '@/lib/limits';
 import { extractPdfText } from '@/lib/pdf';
+import { useKeys } from '@/components/keys/KeysProvider';
 import DashboardHeader from './_components/DashboardHeader';
-import SidebarLeft from './_components/SidebarLeft';
-import SidebarRight from './_components/SidebarRight';
 import MainContent from './_components/MainContent';
 import PassageDialog from './_components/PassageDialog';
+import SidePanel from './_components/SidePanel';
+import SourcesPanel from './_components/SourcesPanel';
+import StudyTools from './_components/StudyTools';
 
-const TABS = [
-  ['sources', 'Sources', FileText],
-  ['chat', 'Chat', MessageCircle],
-  ['studio', 'Study', LayoutGrid],
-];
+const CARD = 'shrink-0 overflow-hidden bg-side max-lg:fixed max-lg:inset-0 max-lg:z-40 lg:relative lg:z-10 lg:rounded-[1.75rem] lg:border lg:border-white/7 lg:transition-[width] lg:duration-300 lg:ease-out';
+const FOLDED = 'cognote-folded-panels';
+
+function readFolded() {
+  try {
+    return JSON.parse(localStorage.getItem(FOLDED)) ?? {};
+  } catch {
+    return {}; // on the server, or storage is blocked
+  }
+}
 
 export default function NotebookPage() {
   const { id } = useParams();
   const [user, setUser] = useState(null);
   const [notebook, setNotebook] = useState(null);
   const [files, setFiles] = useState([]);
+  const [notes, setNotes] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [selectedFileIds, setSelectedFileIds] = useState([]);
@@ -32,11 +41,16 @@ export default function NotebookPage() {
   const [dropping, setDropping] = useState(false);
   const [doomed, setDoomed] = useState(null); // what the delete dialog is about
   const picker = useRef(null);
-  const [generating, setGenerating] = useState(null); // 'quiz' | 'flashcards' | 'summary'
-  const [panel, setPanel] = useState(null); // { type, fileId }
+  const chat = useRef(null);
+  const [generating, setGenerating] = useState(null); // the type of study material being made
+  const [panel, setPanel] = useState(null); // open study material: { type, fileId }, { type, making: true } or { type: 'notes' }
   const [citation, setCitation] = useState(null);
-  const [sidebarWidth, setSidebarWidth] = useState(320);
-  const [tab, setTab] = useState('chat'); // on small screens, one column shows at a time
+  const [panelWidth, setPanelWidth] = useState(480);
+  const { saves } = useKeys(); // loads again once a key was fixed
+  const [folded, setFolded] = useState(readFolded); // which side panels are folded on a computer
+  const [voice, setVoice] = useState(false); // whether the voice board is open
+  const [board, setBoard] = useState(null); // the element it goes in
+  const [sheet, setSheet] = useState(false); // whether the sources cover the chat on a phone
   const [isResizing, setIsResizing] = useState(false);
 
   const refresh = useCallback(
@@ -44,17 +58,18 @@ export default function NotebookPage() {
       api(`/notebooks/${id}`).then((data) => {
         setNotebook(data.notebook);
         setFiles(data.files);
+        setNotes(data.notes);
       }),
     [id],
   );
 
   useEffect(() => {
-    Promise.all([refresh(), api('/me').then(setUser)]).catch((e) => setLoadError(e.message));
-  }, [refresh]);
+    Promise.all([refresh(), api('/me').then(setUser)]).then(() => setLoadError('')).catch((e) => setLoadError(e.message));
+  }, [refresh, saves]);
 
   useEffect(() => {
     if (!isResizing) return;
-    const resize = (e) => setSidebarWidth(Math.min(800, Math.max(250, window.innerWidth - e.clientX)));
+    const resize = (e) => setPanelWidth(Math.min(860, Math.max(340, window.innerWidth - e.clientX - 12)));
     const stop = () => setIsResizing(false);
     window.addEventListener('mousemove', resize);
     window.addEventListener('mouseup', stop);
@@ -76,14 +91,20 @@ export default function NotebookPage() {
     }
   };
 
-  const openPanel = (type, fileId) => {
-    setPanel({ type, fileId });
-    setSidebarWidth((width) => (width < 400 ? 500 : width));
+  const closePanel = () => setPanel(null);
+
+  const fold = (side, value) => {
+    setFolded((now) => ({ ...now, [side]: value }));
+    try {
+      localStorage.setItem(FOLDED, JSON.stringify({ ...readFolded(), [side]: value }));
+    } catch {
+      // Not remembered, but it still folds.
+    }
   };
 
-  const closePanel = () => {
-    setPanel(null);
-    setSidebarWidth((width) => (width === 500 ? 320 : width));
+  const showSources = () => {
+    fold('sources', false);
+    setSheet(true);
   };
 
   const pick = () => picker.current.click();
@@ -103,16 +124,26 @@ export default function NotebookPage() {
   const generate = async (type, count) => {
     if (!files.length) return setError('Add a source first');
     setGenerating(type);
-    await attempt(async () => {
+    setPanel({ type, making: true });
+    const worked = await attempt(async () => {
       const { fileId, made } = await api(`/notebooks/${id}/generate`, {
         method: 'POST',
         body: { type, fileIds: selectedFileIds, count },
       });
       await refresh();
-      openPanel(type, fileId);
+      setPanel({ type, fileId });
       if (made < count) setError(`Made ${made} of ${count} questions. A longer source, or another try in a minute, gives more.`);
     });
+    if (!worked) setPanel((open) => (open?.making ? null : open));
     setGenerating(null);
+  };
+
+  /** Opens what a source already has, or makes it. A quiz size always means a new quiz. */
+  const study = (type, file, count) => {
+    const made = file?.[type];
+    const has = Array.isArray(made) ? made.length : made;
+    if (has && !count) setPanel({ type, fileId: file.id });
+    else generate(type, count ?? (type === 'quiz' ? QUIZ_SIZES[0] : undefined));
   };
 
   // The dialog shows any error, so these do not go through `attempt`.
@@ -130,7 +161,7 @@ export default function NotebookPage() {
 
   const deleteContent = (type, fileId) =>
     setDoomed({
-      title: `Delete ${type === 'flashcards' ? 'these flashcards' : `this ${type}`}?`,
+      title: `Delete ${{ flashcards: 'these flashcards', mindmap: 'this mind map', exam: 'this exam sheet' }[type] ?? `this ${type}`}?`,
       text: 'You can always create new ones from the same source.',
       run: async () => {
         await api(`/files/${fileId}/${type}`, { method: 'DELETE' });
@@ -138,6 +169,44 @@ export default function NotebookPage() {
         await refresh();
       },
     });
+
+  const openNotes = () => {
+    setVoice(false);
+    setPanel({ type: 'notes' });
+  };
+
+  const addNote = (body) =>
+    attempt(async () => {
+      const note = await api(`/notebooks/${id}/notes`, { method: 'POST', body });
+      setNotes((list) => [note, ...list.filter((n) => n.id !== note.id)]);
+    });
+
+  const removeNote = async (note) => {
+    await api(`/notes/${note.id}`, { method: 'DELETE' });
+    setNotes((list) => list.filter((n) => n.id !== note.id));
+  };
+
+  /** The bookmark under an answer saves it, or takes it out again. */
+  const saveAnswer = (messageId) => {
+    const saved = notes.find((n) => n.messageId === messageId);
+    return saved ? attempt(() => removeNote(saved)) : addNote({ messageId });
+  };
+
+  const noteActions = {
+    onAdd: (content) => addNote({ content }),
+    onEdit: (note, content) =>
+      attempt(async () => {
+        const changed = await api(`/notes/${note.id}`, { method: 'PATCH', body: { content } });
+        setNotes((list) => list.map((n) => (n.id === note.id ? changed : n)));
+      }),
+    onDelete: (note) => setDoomed({ title: 'Delete this note?', text: note.messageId ? 'The answer stays in your chat.' : 'This cannot be undone.', run: () => removeNote(note) }),
+  };
+
+  /** Asks in the chat, which an open panel covers on a phone. */
+  const ask = (question) => {
+    if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
+    chat.current.ask(question);
+  };
 
   const drag = {
     onDragOver: (e) => {
@@ -159,10 +228,14 @@ export default function NotebookPage() {
   const rename = (title) =>
     attempt(async () => setNotebook(await api(`/notebooks/${id}`, { method: 'PATCH', body: { title } })));
 
-  if (!notebook) {
+  // Study material is stored per source: the first ticked one, or the newest.
+  const file = files.find((f) => f.id === selectedFileIds[0]) ?? files[0];
+
+  // The greeting needs the name, so both are loaded first.
+  if (!notebook || !user) {
     return (
-      <div data-loading={loadError ? undefined : ''} className="min-h-screen bg-void flex flex-col items-center justify-center gap-4 text-white">
-        {loadError ? <p className="text-xl">{loadError}</p> : <><span className="ring-light is-lit relative size-20 rounded-full" /><p role="status" className="sr-only">Loading</p></>}
+      <div data-loading={loadError ? undefined : ''} className="min-h-screen bg-ink flex flex-col items-center justify-center gap-4 text-white">
+        {loadError ? <p className="text-xl">{loadError}</p> : <p role="status" className="sr-only">Loading</p>}
         {loadError && <Link href="/notebooks" className="underline text-white/70">Back to notebooks</Link>}
       </div>
     );
@@ -170,7 +243,7 @@ export default function NotebookPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div {...drag} className="relative flex h-dvh flex-col overflow-hidden bg-void text-white">
+      <div {...drag} className="relative flex h-dvh flex-col overflow-hidden bg-ink text-white">
         <input
           ref={picker}
           type="file"
@@ -185,72 +258,68 @@ export default function NotebookPage() {
         />
         {citation && <PassageDialog key={citation.chunkId} citation={citation} onClose={() => setCitation(null)} />}
         {doomed && <DeleteDialog title={doomed.title} text={doomed.text} onClose={() => setDoomed(null)} onDelete={async () => { await doomed.run(); setDoomed(null); }} />}
-        {dropping && (
-          <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-void/80 backdrop-blur-sm">
-            <span className="ring-light is-lit relative grid size-52 place-items-center rounded-full text-lg font-medium">Drop your PDF</span>
-          </div>
-        )}
-
-        <DashboardHeader user={user} notebook={notebook} onRename={rename} />
+        {dropping && <div className="pointer-events-none absolute inset-3 z-50 grid place-items-center rounded-3xl border border-dashed border-white/35 bg-ink/90 text-lg font-medium">Drop your PDF</div>}
         {error && (
-          <div role="alert" className="panel-in absolute left-1/2 top-2.5 z-40 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-red-300/20 bg-[#1c0a18] py-2 pl-5 pr-2 text-sm text-red-200 shadow-xl shadow-black/40">
+          <div role="alert" className="panel-in absolute left-1/2 top-2.5 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-red-300/20 bg-[#241316] py-2 pl-5 pr-2 text-sm text-red-200 shadow-xl shadow-black/40">
             {error}
             <button type="button" onClick={() => setError('')} aria-label="Dismiss" className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/8"><X className="size-4" /></button>
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1">
-          <SidebarLeft
-            className={tab === 'sources' ? 'flex' : 'hidden lg:flex'}
-            files={files}
-            uploading={uploading}
-            onPick={pick}
-            onDeleteFile={deleteFile}
-            selectedFileIds={selectedFileIds}
-            onToggleFile={(fileId) =>
-              setSelectedFileIds((ids) => (ids.includes(fileId) ? ids.filter((x) => x !== fileId) : [...ids, fileId]))
-            }
-          />
-          <div className={`min-w-0 flex-1 ${tab === 'chat' ? 'flex' : 'hidden lg:flex'}`}>
-            <MainContent notebookId={id} files={files} selectedFileIds={selectedFileIds} uploading={uploading} onPick={pick} onCite={setCitation} />
-          </div>
-          <div
-            onMouseDown={(e) => { e.preventDefault(); setIsResizing(true); }}
-            className="group relative z-20 hidden w-2 shrink-0 cursor-col-resize lg:block"
-          >
-            <span className={`absolute inset-y-10 left-1/2 w-px bg-gradient-to-b from-transparent via-lilac to-transparent transition-opacity duration-500 ${isResizing ? 'opacity-90' : 'opacity-0 group-hover:opacity-60'}`} />
-          </div>
-          <aside
-            aria-label="Study"
-            style={{ '--studio': `${sidebarWidth}px` }}
-            className={`relative w-full shrink-0 flex-col lg:w-(--studio) ${isResizing ? '' : 'transition-[width] duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)]'} ${tab === 'studio' ? 'flex' : 'hidden lg:flex'}`}
-          >
-            <SidebarRight
+        <DashboardHeader user={user} notebook={notebook} onRename={rename} />
+
+        {/* Two panels float beside the chat on a computer. On a phone they cover it, and only when asked for. */}
+        <div className="flex min-h-0 flex-1 lg:gap-3 lg:px-3 lg:pb-3">
+          <aside aria-label="Sources" className={`${CARD} ${sheet ? '' : 'max-lg:hidden'} ${folded.sources ? 'lg:w-13' : 'lg:w-[17rem]'}`}>
+            <SourcesPanel
               files={files}
+              uploading={uploading}
               selectedFileIds={selectedFileIds}
-              generating={generating}
-              panel={panel}
-              onGenerate={generate}
-              onOpen={openPanel}
-              onClose={closePanel}
-              onDelete={deleteContent}
+              slim={Boolean(folded.sources) && !sheet}
+              onFold={() => { setSheet(false); fold('sources', !folded.sources); }}
+              onClose={() => setSheet(false)}
+              onPick={pick}
+              onDeleteFile={deleteFile}
+              onToggleFile={(fileId) => setSelectedFileIds((ids) => (ids.includes(fileId) ? ids.filter((x) => x !== fileId) : [...ids, fileId]))}
             />
           </aside>
-        </div>
 
-        <nav aria-label="Notebook sections" className="grid shrink-0 grid-cols-3 pb-[env(safe-area-inset-bottom)] lg:hidden">
-          {TABS.map(([key, label, Icon]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTab(key)}
-              aria-current={tab === key ? 'page' : undefined}
-              className={`grid h-15 cursor-pointer place-content-center justify-items-center gap-1 touch-flat:h-10 touch-flat:grid-flow-col touch-flat:items-center touch-flat:gap-2 text-xs transition-colors duration-300 ${tab === key ? 'text-lilac' : 'text-white/55'}`}
-            >
-              <Icon className="size-5" strokeWidth={1.7} />{label}
-            </button>
-          ))}
-        </nav>
+          <MainContent
+            ref={chat}
+            notebookId={id}
+            user={user}
+            files={files}
+            file={file}
+            notes={notes}
+            plan={notebook.customPrompt ?? ''}
+            onPlan={(customPrompt) => setNotebook((now) => ({ ...now, customPrompt }))}
+            selectedFileIds={selectedFileIds}
+            uploading={uploading}
+            generating={generating}
+            voice={voice}
+            board={board}
+            onVoice={setVoice}
+            onPick={pick}
+            onSources={showSources}
+            onStudy={(...args) => { setVoice(false); study(...args); }}
+            onNotes={openNotes}
+            onSaveAnswer={saveAnswer}
+            onCite={setCitation}
+          />
+
+          <aside
+            aria-label={voice ? 'Voice' : 'Study'}
+            style={{ '--panel': voice ? `max(23rem, min(${Math.max(panelWidth, 720)}px, 100vw - 44rem))` : `max(19rem, min(${panelWidth}px, 100vw - 46rem))` }}
+            className={`${CARD} has-[.study-full]:z-50 ${isResizing ? 'lg:transition-none' : ''} ${panel || voice ? 'lg:w-(--panel)' : `max-lg:hidden ${folded.study ? 'lg:w-13' : 'lg:w-[19rem]'}`}`}
+          >
+            {voice ? <div ref={setBoard} className="absolute inset-0" /> : panel ? (
+              <>
+                <div onMouseDown={(e) => { e.preventDefault(); setIsResizing(true); }} className="absolute inset-y-6 left-0 z-20 hidden w-1.5 cursor-col-resize lg:block" />
+                <SidePanel panel={panel} files={files} notes={notes} noteActions={noteActions} generating={generating} onCite={setCitation} onAsk={ask} onGenerate={generate} onDelete={deleteContent} onClose={closePanel} />
+              </>
+            ) : <StudyTools files={files} file={file} notes={notes} onNotes={openNotes} generating={generating} slim={Boolean(folded.study)} onFold={() => fold('study', !folded.study)} onStudy={study} />}
+          </aside>
+        </div>
       </div>
     </MotionConfig>
   );
