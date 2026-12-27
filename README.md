@@ -6,7 +6,7 @@
 
 Your notes, taught back to you.
 
-[Open Cognote](https://cognote-omega.vercel.app) &nbsp;·&nbsp; [What it does](#what-it-does) &nbsp;·&nbsp; [Get your keys](#get-your-keys) &nbsp;·&nbsp; [Run it yourself](#run-it-yourself)
+[Open Cognote](https://cognote-omega.vercel.app) &nbsp;·&nbsp; [What it does](#what-it-does) &nbsp;·&nbsp; [Get your keys](#get-your-keys) &nbsp;·&nbsp; [Start using it](#start-using-it)
 
 <br>
 
@@ -81,65 +81,14 @@ Scanned PDFs don't work yet, because they are pictures with no text to read.
 
 </details>
 
-## Run it yourself
+## Start using it
 
-You need Node.js 20.9 or newer and a Postgres database. A free one from Neon is fine.
+1. Open [Cognote](https://cognote-omega.vercel.app) and sign in.
+2. Add your three keys. The app shows you where to find each one.
+3. Upload a PDF and say "teach me this".
 
-```bash
-git clone https://github.com/RajAditya7777/Cognote.git
-cd Cognote
-npm install
-cp .env.example .env
-```
-
-Fill in `.env`. Each line has a note saying what goes there. Then:
-
-```bash
-npx prisma migrate deploy
-npm run dev
-```
-
-Open http://localhost:3000, create an account and add your keys.
-
-<details>
-<summary><b>Add the Google sign-in button</b></summary>
+There is nothing to install. It works in your browser, on a computer or a phone.
 
 <br>
 
-It stays hidden until you set it up.
-
-1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a client of type **Web application**.
-2. Under **Authorized redirect URIs**, add `http://localhost:3000/api/auth/google/callback`, and the same path on your live address.
-3. Put the client ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, then restart.
-
-Google and password sign-in with the same email open the same account. The first Google sign-in on a password account removes that password, because sign-up doesn't check who owns the email.
-
-</details>
-
-<details>
-<summary><b>How it works inside</b></summary>
-
-<br>
-
-One Next.js app: pages in `app/`, the API in `app/api/`, server code in `lib/server/`. Data is in Postgres through Prisma.
-
-- **Finding the right page** (`passages.js`): PDFs are split into passages with page numbers. Most questions are sent with only the passages that match.
-- **Teaching** (`tutor.js`): works out whether you want a lesson, an answer, a simpler explanation, a hint, a test or your answers checked, and whether it is about an idea, numbers or code. Each gets its own short guidance, so answers do not all look the same.
-- **Choosing a model** (`models.js`): if one AI model reaches its limit, the next one takes over.
-- **Keys** (`keys.js`, `vault.js`): encrypted with `KEYS_SECRET`, and each works only for its owner. If you change that secret, everyone has to add their keys again.
-- **Two databases** (`user-database.js`): accounts and encrypted keys are in yours, notebooks are in each person's own. In a route with `data: true`, use `db` for notebooks and `prisma` for accounts. People's databases get new migrations by themselves.
-- **Mocks** (`mock.js`, `marking.js`): a paper is written and marked in small steps, so it fits the free AI limits and carries on after a break. Each answer is judged against fixed points, and code adds up the marks. The questions stay on the server until the clock starts, and a retake is a new try beside the first one.
-- **Revision and plans** (`revision.js`, `planner.js`): the AI finds the topics. When a card returns (FSRS) and what goes on which day is worked out in code.
-- **What is left** (`usage.js`): Groq reports the requests left with each answer, and Cognote counts the tokens. Gemini reports nothing, so its requests are only counted.
-- **Limits** (`rate-limit.js`, `lib/limits.js`): 500 AI requests and 200 voice chats a day for each person, and 15 minutes per voice chat.
-
-</details>
-
-<details>
-<summary><b>Before you open it to the public</b></summary>
-
-<br>
-
-Read Google's terms for the Gemini API. They don't allow apps aimed at under-18s, and the free plan isn't allowed for users in the EEA, UK and Switzerland.
-
-</details>
+<div align="center"><sub>© 2026 Cognote. All rights reserved.</sub></div>
