@@ -21,11 +21,12 @@ async function connect(userId, pasted) {
     client = await openDatabase(address, userId);
   } catch (error) {
     const problem = databaseProblem(error);
-    console.error('Could not connect a database', error?.errorCode ?? error?.code ?? error?.name);
+    console.error('Could not connect a database', error?.errorCode ?? error?.code ?? error?.name, error?.meta?.code ?? '');
     throw new ApiError(400, {
       refused: 'Neon did not accept this. Copy the connection string again, with its password.',
       full: 'This database is full. Please use another one.',
-    }[problem] ?? 'Could not open this database. Check the address and try again.');
+      unreachable: 'Could not reach this database. Check the address and try again.',
+    }[problem] ?? 'Your address is fine, but Cognote could not set up this database. Please try again later.');
   }
   return { address, hint, client };
 }
