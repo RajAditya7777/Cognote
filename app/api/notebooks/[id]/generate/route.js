@@ -5,6 +5,7 @@ import { ApiError, loadSources, requireNotebook, route } from '@/lib/server/api'
 import { db } from '@/lib/server/context';
 import { prisma } from '@/lib/server/prisma';
 import { limitAiUse, refundAiUse } from '@/lib/server/rate-limit';
+import { forgetFlashcards } from '@/lib/server/revision';
 import { preferences } from '@/lib/server/tutor';
 
 export const maxDuration = 300;
@@ -39,6 +40,7 @@ export const POST = route(
         const items =
           type === 'quiz' ? await makeQuiz({ ...input, count }) : await makeFlashcards({ ...input, count: 10 });
         made = items.length;
+        if (type === 'flashcards') await forgetFlashcards(fileId);
         await db.$transaction([
           table.deleteMany({ where: { fileId } }),
           table.createMany({ data: items.map((item) => ({ ...item, fileId })) }),

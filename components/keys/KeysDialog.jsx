@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, X } from 'lucide-react';
+import { ArrowUpRight, KeyRound, X } from 'lucide-react';
 import { api } from '@/lib/client-api';
 import { GUIDES } from './guides';
+import KeyDemo from './KeyDemo';
 import './keys.css';
 
 const LINK = 'cursor-pointer rounded text-sm text-white/55 outline-none transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lilac disabled:opacity-50';
@@ -24,8 +25,8 @@ function Field({ guide, saved: { state, hint }, changing, busy, checking, error,
       </div>
 
       {pasting
-        ? <input id={`key-${kind}`} name={kind} type="password" placeholder={placeholder} aria-invalid={Boolean(error)} aria-describedby={message ? `key-${kind}-message` : undefined} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={2000} data-1p-ignore data-lpignore="true" readOnly={busy} className="field h-12 border-line bg-panel-high/50 text-base" />
-        : <output id={`key-${kind}`} className="flex h-12 items-center justify-between gap-4 rounded-xl border border-line px-4 text-[15px]"><span className="truncate text-white/60">{hint}</span><span className="shrink-0 text-lilac">Connected</span></output>}
+        ? <input id={`key-${kind}`} name={kind} type="password" placeholder={placeholder} aria-invalid={Boolean(error)} aria-describedby={message ? `key-${kind}-message` : undefined} autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={2000} data-1p-ignore data-lpignore="true" readOnly={busy} className="keys-box text-base text-white outline-none placeholder:text-white/40" />
+        : <output id={`key-${kind}`} className="keys-box flex items-center justify-between gap-4 text-[15px]"><span className="truncate text-white/55">{hint}</span><span className="shrink-0 text-lilac">Connected</span></output>}
 
       {message && <p id={`key-${kind}-message`} role="alert" className={`mt-2 text-pretty text-sm leading-relaxed ${error ? 'text-red-300' : 'text-amber-200'}`}>{message}</p>}
       {checking && kind === 'database' && <p role="status" className="mt-2 text-sm text-white/55">Setting up your database. This can take a minute.</p>}
@@ -40,8 +41,8 @@ function Field({ guide, saved: { state, hint }, changing, busy, checking, error,
 
       {pasting && helping && (
         <div className="panel-in mt-4 text-sm leading-relaxed text-white/65">
-          <ol className="list-decimal space-y-1.5 pl-5 marker:text-white/40">{steps.map((step) => <li key={step} className="pl-1">{step}</li>)}</ol>
-          {note && <p className="mt-2.5 text-white/50">{note}</p>}
+          <KeyDemo kind={kind} steps={steps} />
+          {note && <p className="mt-3 text-white/50">{note}</p>}
           <a href={url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 rounded text-lilac outline-none transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lilac">{label}<ArrowUpRight className="size-4" /></a>
         </div>
       )}
@@ -100,19 +101,20 @@ export default function KeysDialog({ states, start, onChange, onClose }) {
   };
 
   return (
-    <dialog ref={dialog} data-closing={closing || undefined} onCancel={(e) => { e.preventDefault(); close(); }} onClose={onClose} aria-labelledby="keys-title" className="keys m-auto max-h-[calc(100dvh-2rem)] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-6 text-white sm:p-7">
-      <div className="flex items-start justify-between gap-4">
-        <h2 id="keys-title" className="text-xl font-medium tracking-tight">Your keys</h2>
-        <button type="button" aria-label="Close" onClick={close} className="-mr-2.5 -mt-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-white/50 outline-none transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-lilac"><X className="size-5" /></button>
+    <dialog ref={dialog} data-closing={closing || undefined} onCancel={(e) => { e.preventDefault(); close(); }} onClose={onClose} aria-labelledby="keys-title" className="keys m-auto max-h-[calc(100dvh-2rem)] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-3xl p-7 text-white">
+      <div className="keys-head">
+        <span aria-hidden="true" className="keys-icon"><KeyRound className="size-5" strokeWidth={2.2} /></span>
+        <h2 id="keys-title" className="mt-6 text-[22px] font-medium tracking-tight">Your keys</h2>
+        <p className="mt-1.5 text-sm text-white/55">Free to get, and stored encrypted.</p>
+        <button type="button" aria-label="Close" onClick={close} className="absolute right-3 top-3 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-white/50 outline-none transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-lilac"><X className="size-5" /></button>
       </div>
-      <p className="text-[15px] leading-relaxed text-white/60">All three are free. They are stored encrypted and used only for you.</p>
 
       <form ref={form} onSubmit={save} className="mt-7 space-y-6">
         {GUIDES.map((guide) => {
           const { kind } = guide;
           return <Field key={kind} guide={guide} saved={states[kind]} changing={Boolean(changing[kind])} busy={Boolean(checking)} checking={checking === kind} error={errors[kind]} onChanging={(on) => change(kind, on)} onRemove={() => send(kind, 'DELETE')} />;
         })}
-        <button type="submit" disabled={Boolean(checking)} className="btn-light h-12 w-full text-[15px]">{checking ? 'Checking' : pasting ? 'Save' : 'Done'}</button>
+        <button type="submit" disabled={Boolean(checking)} className="keys-send">{checking ? 'Checking' : pasting ? 'Save' : 'Done'}</button>
       </form>
     </dialog>
   );

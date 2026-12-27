@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { Bookmark, Files, Paperclip, Plus, Rabbit, SlidersHorizontal } from 'lucide-react';
 import { QUIZ_SIZES } from '@/lib/limits';
-import { TOOLS } from './tools';
+import { PRACTICE, TOOLS } from './tools';
 
 const ROW = 'flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[15px] text-white/90 outline-none transition-colors hover:bg-white/7 focus-visible:bg-white/7 disabled:cursor-default disabled:text-white/35 disabled:hover:bg-transparent';
-const NEEDED = 514; // pixels the open menu takes
+const NEEDED = 747; // pixels the open menu takes
 
 function Row({ icon: Icon, label, detail, ...props }) {
   return (
@@ -17,7 +17,7 @@ function Row({ icon: Icon, label, detail, ...props }) {
 }
 
 /** Everything besides asking: adding PDFs, choosing sources, study material and the answer style. */
-export default function AddMenu({ files, file, uploading, generating, onPick, onSources, onStudy, onNotes, onStyle, petAway, onPet }) {
+export default function AddMenu({ files, file, uploading, generating, onPick, onSources, onStudy, onNotes, practice, onPractice, onStyle, petAway, onPet }) {
   const [place, setPlace] = useState(null); // where it opens, or null while closed
   const [sizing, setSizing] = useState(false); // choosing the quiz size
   const root = useRef(null);
@@ -75,6 +75,8 @@ export default function AddMenu({ files, file, uploading, generating, onPick, on
         >
           <Row icon={Paperclip} label="Add a PDF" disabled={Boolean(uploading)} onClick={run(onPick)} />
           {files.length > 0 && <Row icon={Files} label="Sources" detail={files.length} onClick={run(onSources)} />}
+          <hr className="mx-3 my-1.5 border-white/8" />
+          {PRACTICE.map(({ type, label, icon }) => <Row key={type} icon={icon} label={label} detail={type === 'revision' && practice.revision.today ? practice.revision.today : undefined} disabled={!file} onClick={run(() => onPractice(type))} />)}
           <hr className="mx-3 my-1.5 border-white/8" />
           {files.length > 1 && file && <p className="truncate px-3 pb-1 pt-1.5 text-xs text-white/45" title={file.filename}>From {file.filename}</p>}
           {TOOLS.map(({ type, label, icon, ready }) => {

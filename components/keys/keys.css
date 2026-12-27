@@ -1,9 +1,26 @@
-/* The keys popup comes up softly while a line of light, like first light on a planet, opens along its top edge. */
-.keys { animation: keys-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* The keys popup: a solid card in the theme's purple with a lit key on top. */
+.keys { background: #0e0a28; box-shadow: 0 0 0 1px var(--color-line), 0 30px 80px rgb(0 0 0 / 0.7); animation: keys-up 0.4s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .keys::backdrop { background: rgb(2 1 13 / 0.72); backdrop-filter: blur(6px); animation: keys-fade 0.3s; }
-.keys::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent 8%, #8f6bff 32%, #fff 50%, #8f6bff 68%, transparent 92%); animation: keys-light 0.9s 0.1s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .keys[data-closing], .keys[data-closing]::backdrop { opacity: 0; transition: opacity 0.18s; }
 
+.keys-head { position: relative; isolation: isolate; margin: -1.75rem -1.75rem 0; padding: 1.75rem 1.75rem 0; text-align: center; }
+.keys-head::before { content: ''; position: absolute; z-index: -1; inset: 0; background-image: linear-gradient(rgb(176 160 255 / 0.08) 1px, transparent 1px), linear-gradient(90deg, rgb(176 160 255 / 0.08) 1px, transparent 1px); background-size: 20px 20px; background-position: center top; mask: radial-gradient(75% 90% at 50% 30%, #000, transparent); }
+.keys-icon { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; color: #fff; background: #1b1547; border: 1px solid rgb(196 176 255 / 0.5); border-bottom: 2px solid var(--color-lilac); box-shadow: 0 0 24px rgb(106 69 255 / 0.75), 0 5px 16px rgb(106 69 255 / 0.6); animation: keys-glow 0.9s 0.15s ease-out backwards; }
+
+.keys-box { width: 100%; height: 3.25rem; padding-inline: 1rem; border: 1px solid rgb(176 160 255 / 0.12); border-radius: 10px; background: #1b1547; transition: border-color 0.2s; }
+.keys-box:focus { border-color: var(--color-lilac); }
+.keys-send { width: 100%; height: 3rem; border-radius: 10px; font-size: 15px; font-weight: 500; color: #fff; background: var(--color-glow); cursor: pointer; outline: none; transition: background 0.2s; }
+.keys-send:hover:enabled { background: #5b36ee; }
+.keys-send:focus-visible { outline: 2px solid var(--color-lilac); outline-offset: 3px; }
+.keys-send:disabled { opacity: 0.6; cursor: default; }
+
+/* In a demo, the red circle is drawn first, then the arrow. */
+.demo { animation: keys-fade 0.3s; }
+.demo-circle, .demo-arrow { stroke-dasharray: 1; animation: demo-draw 0.6s 0.35s ease-out backwards; }
+.demo-arrow { animation-duration: 0.4s; animation-delay: 0.85s; }
+.demo-tip { animation: keys-fade 0.15s 1.2s backwards; }
+
+@keyframes demo-draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } }
 @keyframes keys-up { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 @keyframes keys-fade { from { opacity: 0; } }
-@keyframes keys-light { from { opacity: 0; transform: scaleX(0); } }
+@keyframes keys-glow { from { color: #6b61a8; border-color: rgb(196 176 255 / 0.12); box-shadow: none; } }

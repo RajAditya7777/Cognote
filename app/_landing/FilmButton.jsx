@@ -123,7 +123,7 @@ export default function FilmButton({ className = '' }) {
         type="button"
         onClick={start}
         onPointerEnter={() => { video.current.preload = 'auto'; }}
-        aria-label="Play the Cognote film, 20 seconds"
+        aria-label="Play the Cognote film, 30 seconds"
         className={`flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-lilac/45 bg-[rgb(12_8_36/0.7)] pl-5 pr-6 text-[15px] font-medium text-white shadow-[0_0_30px_-6px_rgb(106_69_255/0.7)] backdrop-blur-md transition duration-300 hover:border-lilac hover:bg-[rgb(46_30_122/0.7)] hover:shadow-[0_0_44px_-2px_rgb(106_69_255/0.85)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-lilac ${className}`}
       >
         <span className={`flex items-center gap-2.5 transition-opacity duration-300 ${open ? 'opacity-0' : 'opacity-100 delay-300'}`}>
@@ -168,7 +168,7 @@ export default function FilmButton({ className = '' }) {
             <button type="button" aria-label="Close" title="Close (Esc)" onClick={finish} className={CONTROL}><X className="size-5" /></button>
           </div>
           <span ref={bar} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-0 bg-lilac/80" />
-          <p className="sr-only">You have the notes. Hundreds of pages, and none of it sticks. Meet Cognote. Add a PDF, and ask it anything. Every answer shows you the page it came from. Then turn it into flashcards, quizzes and summaries. Cognote. Notes that answer back.</p>
+          <p className="sr-only">400 pages. 12 days. One exam. Meet Cognote. It teaches you from your own notes, and every answer shows its page. Stuck on a line? Ask right there. Or talk it through, and it draws as it explains. Explain it back, and see what you missed. Get a plan for every day, and revise what is fading. Then sit a mock, on the clock. Flashcards, quizzes, mind maps, exam sheets. Cognote. Notes that answer back.</p>
         </div>
         <span ref={rim} aria-hidden="true" className="pointer-events-none absolute inset-0 border border-lilac opacity-0 shadow-[0_0_70px_rgb(106_69_255/0.8),inset_0_0_50px_rgb(106_69_255/0.35)]" />
       </dialog>

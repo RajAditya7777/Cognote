@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { ApiError, route } from '@/lib/server/api';
 import { KINDS, checkAiKey, keyStates, ownerOf } from '@/lib/server/keys';
+import { MODELS } from '@/lib/server/models';
 import { moveNotebooks } from '@/lib/server/move';
 import { prisma } from '@/lib/server/prisma';
 import { rateLimit } from '@/lib/server/rate-limit';
+import { forgetUse } from '@/lib/server/usage';
 import { databaseProblem, openDatabase, readConnection } from '@/lib/server/user-database';
 import { seal } from '@/lib/server/vault';
 
@@ -57,6 +59,7 @@ export const PUT = route(
       update: data,
       create: { userId, kind: which, ...data },
     });
+    if (which !== 'database') await forgetUse(userId, MODELS.filter((m) => m.provider === which));
     return keyStates(userId);
   },
   { body: z.object({ kind, value: z.string().trim().min(1, 'Paste the key first').max(2000, 'This is too long to be a key') }) },

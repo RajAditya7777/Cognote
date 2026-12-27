@@ -6,8 +6,9 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import DeleteDialog from '@/components/ui/DeleteDialog';
-import { api } from '@/lib/client-api';
+import { api, since } from '@/lib/client-api';
 import { QUIZ_SIZES } from '@/lib/limits';
+import { mockName } from '@/lib/practice';
 import { extractPdfText } from '@/lib/pdf';
 import { useKeys } from '@/components/keys/KeysProvider';
 import DashboardHeader from './_components/DashboardHeader';
@@ -16,9 +17,11 @@ import PassageDialog from './_components/PassageDialog';
 import SidePanel from './_components/SidePanel';
 import SourcesPanel from './_components/SourcesPanel';
 import StudyTools from './_components/StudyTools';
+import { useMockWriter } from './_components/useMockWriter';
 
 const CARD = 'shrink-0 overflow-hidden bg-side max-lg:fixed max-lg:inset-0 max-lg:z-40 lg:relative lg:z-10 lg:rounded-[1.75rem] lg:border lg:border-white/7 lg:transition-[width] lg:duration-300 lg:ease-out';
 const FOLDED = 'cognote-folded-panels';
+const NO_PRACTICE = { revision: { today: 0, total: 0 }, plan: null, mocks: [] };
 
 function readFolded() {
   try {
@@ -34,6 +37,7 @@ export default function NotebookPage() {
   const [notebook, setNotebook] = useState(null);
   const [files, setFiles] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [practice, setPractice] = useState(NO_PRACTICE); // the study plan, mocks and how much there is to revise
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
   const [selectedFileIds, setSelectedFileIds] = useState([]);
@@ -44,6 +48,8 @@ export default function NotebookPage() {
   const chat = useRef(null);
   const [generating, setGenerating] = useState(null); // the type of study material being made
   const [panel, setPanel] = useState(null); // open study material: { type, fileId }, { type, making: true } or { type: 'notes' }
+  const [clearing, setClearing] = useState(false); // whether a doubt is being answered
+  const openings = useRef(0); // so that every doubt starts with an empty panel
   const [citation, setCitation] = useState(null);
   const [panelWidth, setPanelWidth] = useState(480);
   const { saves } = useKeys(); // loads again once a key was fixed
@@ -63,9 +69,22 @@ export default function NotebookPage() {
     [id],
   );
 
+  const refreshPractice = useCallback(() => api(`/notebooks/${id}/practice?${since()}`).then(setPractice).catch((e) => setError(e.message)), [id]);
+
   useEffect(() => {
-    Promise.all([refresh(), api('/me').then(setUser)]).then(() => setLoadError('')).catch((e) => setLoadError(e.message));
-  }, [refresh, saves]);
+    Promise.all([refresh(), refreshPractice(), api('/me').then(setUser)]).then(() => setLoadError('')).catch((e) => setLoadError(e.message));
+  }, [refresh, refreshPractice, saves]);
+
+  // Papers go on being written while the student does something else here.
+  const writer = useMockWriter(practice.mocks, refreshPractice);
+
+  // An exam is taken in its own tab, so look again when the student comes back to this one.
+  useEffect(() => {
+    if (!practice.mocks.length) return;
+    const back = () => { if (!document.hidden) refreshPractice(); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [practice.mocks.length, refreshPractice]);
 
   useEffect(() => {
     if (!isResizing) return;
@@ -131,6 +150,7 @@ export default function NotebookPage() {
         body: { type, fileIds: selectedFileIds, count },
       });
       await refresh();
+      if (type === 'flashcards') refreshPractice();
       setPanel({ type, fileId });
       if (made < count) setError(`Made ${made} of ${count} questions. A longer source, or another try in a minute, gives more.`);
     });
@@ -155,7 +175,7 @@ export default function NotebookPage() {
         await api(`/files/${file.id}`, { method: 'DELETE' });
         setSelectedFileIds((ids) => ids.filter((x) => x !== file.id));
         if (panel?.fileId === file.id) closePanel();
-        await refresh();
+        await Promise.all([refresh(), refreshPractice()]);
       },
     });
 
@@ -166,9 +186,49 @@ export default function NotebookPage() {
       run: async () => {
         await api(`/files/${fileId}/${type}`, { method: 'DELETE' });
         closePanel();
-        await refresh();
+        await Promise.all([refresh(), refreshPractice()]);
       },
     });
+
+  const deleteMock = (mock) =>
+    setDoomed({
+      title: `Delete ${mockName(mock)}?`,
+      text: 'Its questions, your answers and the marks go too. This cannot be undone.',
+      run: async () => {
+        await api(`/mocks/${mock.id}`, { method: 'DELETE' });
+        await refreshPractice();
+      },
+    });
+
+  const deleteDoubt = (doubt) =>
+    setDoomed({
+      title: 'Delete this doubt?',
+      text: 'Its questions and answers go. Your chat stays as it is.',
+      run: async () => {
+        await api(`/doubts/${doubt.id}`, { method: 'DELETE' });
+        openDoubt();
+      },
+    });
+
+  /** Opens a doubt beside the chat, about a selected part of an answer if there is one. */
+  const openDoubt = (part) => {
+    setVoice(false);
+    openings.current += 1;
+    setPanel({ type: 'doubt', key: openings.current, ...part });
+  };
+
+  /** Opens the planner, revision, explain it back or the exam simulator. */
+  const openPractice = (type, topic) => {
+    setVoice(false);
+    if (type === 'flashcards') study(type, file);
+    else if (type === 'doubt') openDoubt();
+    else setPanel({ type, topic });
+  };
+
+  const saveMistakes = (quizIds) => attempt(async () => {
+    await api(`/notebooks/${id}/revision`, { method: 'POST', body: { quizIds } });
+    await refreshPractice();
+  });
 
   const openNotes = () => {
     setVoice(false);
@@ -243,7 +303,7 @@ export default function NotebookPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div {...drag} className="relative flex h-dvh flex-col overflow-hidden bg-ink text-white">
+      <div {...drag} className="relative flex h-dvh flex-col overflow-clip bg-ink text-white">
         <input
           ref={picker}
           type="file"
@@ -303,7 +363,12 @@ export default function NotebookPage() {
             onSources={showSources}
             onStudy={(...args) => { setVoice(false); study(...args); }}
             onNotes={openNotes}
+            practice={practice}
+            onPractice={openPractice}
             onSaveAnswer={saveAnswer}
+            doubted={panel?.type === 'doubt' && panel.quote ? panel.key : null}
+            clearing={clearing}
+            onDoubt={openDoubt}
             onCite={setCitation}
           />
 
@@ -315,9 +380,9 @@ export default function NotebookPage() {
             {voice ? <div ref={setBoard} className="absolute inset-0" /> : panel ? (
               <>
                 <div onMouseDown={(e) => { e.preventDefault(); setIsResizing(true); }} className="absolute inset-y-6 left-0 z-20 hidden w-1.5 cursor-col-resize lg:block" />
-                <SidePanel panel={panel} files={files} notes={notes} noteActions={noteActions} generating={generating} onCite={setCitation} onAsk={ask} onGenerate={generate} onDelete={deleteContent} onClose={closePanel} />
+                <SidePanel panel={panel} notebookId={id} files={files} fileIds={selectedFileIds} practice={practice} writer={writer} onPractice={refreshPractice} onPlan={(plan) => setPractice((now) => ({ ...now, plan }))} onOpen={openPractice} onDeleteMock={deleteMock} onMistakes={saveMistakes} onDeleteDoubt={deleteDoubt} onBusy={setClearing} notes={notes} noteActions={noteActions} generating={generating} onCite={setCitation} onAsk={ask} onGenerate={generate} onDelete={deleteContent} onClose={closePanel} />
               </>
-            ) : <StudyTools files={files} file={file} notes={notes} onNotes={openNotes} generating={generating} slim={Boolean(folded.study)} onFold={() => fold('study', !folded.study)} onStudy={study} />}
+            ) : <StudyTools files={files} file={file} notes={notes} practice={practice} onPractice={openPractice} onNotes={openNotes} generating={generating} slim={Boolean(folded.study)} onFold={() => fold('study', !folded.study)} onStudy={study} />}
           </aside>
         </div>
       </div>

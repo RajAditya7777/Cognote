@@ -1,4 +1,4 @@
-/** What each key is for and how to get it. Keep the steps in line with the providers' own pages. */
+/** What each key is for and how to get it. Each step has a drawing in KeyDemo.jsx: keep both in line with the providers' own pages. */
 export const GUIDES = [
   {
     kind: 'groq',
@@ -7,10 +7,9 @@ export const GUIDES = [
     placeholder: 'gsk_…',
     link: ['https://console.groq.com/keys', 'Open Groq'],
     steps: [
-      'Open Groq and sign in. Your Google account works.',
-      'Press “Create API Key” and give it any name, like Cognote.',
-      'If it asks when the key should expire, choose no expiration. Otherwise you will need a new key after that date.',
-      'Copy the key and paste it here. Groq shows it only once.',
+      'Open Groq with the link below and sign in. Then press “Create API Key”.',
+      'Type any name, like Cognote. If it asks about expiry, choose no expiration. Then press “Submit”.',
+      'Copy the key and paste it above. Groq shows it only once.',
     ],
   },
   {
@@ -20,9 +19,9 @@ export const GUIDES = [
     placeholder: 'Paste your key',
     link: ['https://aistudio.google.com/apikey', 'Open Google AI Studio'],
     steps: [
-      'Open Google AI Studio and sign in with Google. Accept the terms if it asks.',
-      'Press “Create API key”. If it asks for a project, pick one or let it make a new one.',
-      'Copy the key and paste it here.',
+      'Open Google AI Studio with the link below and sign in. Then press “Create API key”.',
+      'Type any name and keep the project it offers. Then press “Create key”.',
+      'Press “Copy key” and paste it above.',
     ],
     note: 'On Google’s free plan, what you send may be used to improve its products.',
   },
@@ -33,10 +32,10 @@ export const GUIDES = [
     placeholder: 'postgresql://…',
     link: ['https://console.neon.tech', 'Open Neon'],
     steps: [
-      'Open Neon and sign up. The free plan is enough.',
-      'Create a project just for Cognote. Any name is fine.',
-      'Press “Connect” at the top, then “Show password”.',
-      'Copy the whole line that starts with postgresql:// and paste it here.',
+      'Open Neon with the link below and sign up. Create a project with any name.',
+      'Open the project and press “Connect” at the top.',
+      'Press “Show password” first. With the stars (****) the line does not work.',
+      'Now press “Copy snippet” and paste the whole line above.',
     ],
     note: 'Treat this line like a password. Cognote only uses its own “cognote” area in the database.',
   },

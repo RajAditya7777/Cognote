@@ -415,6 +415,7 @@
   .diagram-line { stroke: rgb(196 176 255 / 0.65); stroke-width: 1.5; transition: stroke 0.4s, stroke-width 0.4s; }
 
   .fade-edges { mask: linear-gradient(transparent, #000 28px, #000 calc(100% - 36px), transparent); }
+  ::highlight(doubt) { background-color: rgb(106 69 255 / 0.4); }
   .answer > div { font-size: 16px; line-height: 1.7; }
   .answer > div > :is(h1, h2) { margin-top: 2rem; font-size: 1.3rem; line-height: 1.35; letter-spacing: -0.01em; color: #fff; }
   .answer > div > h3 { margin-top: 1.5rem; font-size: 1.08rem; color: #fff; }
@@ -514,3 +515,6 @@
   .paper .paper-show { display: block; padding-bottom: 6pt; }
   .paper .paper-hide, .paper svg.lucide, .paper button[title] { display: none; }
 }
+
+/* AI text that takes its size from where it stands. */
+.rich > div { font-size: inherit; line-height: inherit; }

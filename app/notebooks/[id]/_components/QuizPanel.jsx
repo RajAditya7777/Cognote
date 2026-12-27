@@ -7,7 +7,7 @@ import { IconButton, StudyPanel } from './parts';
 const GHOST = 'h-11 cursor-pointer rounded-full px-5 text-sm text-white/80 transition-colors hover:bg-white/8 hover:text-white focus-visible:outline-2 focus-visible:outline-lilac disabled:invisible';
 const without = (set, item) => new Set([...set].filter((x) => x !== item));
 
-export default function QuizPanel({ questions, onClose, onDelete }) {
+export default function QuizPanel({ questions, onMistakes, onClose, onDelete }) {
   const [at, setAt] = useState(0);
   const [picks, setPicks] = useState({}); // question number: option number
   const [marked, setMarked] = useState(new Set());
@@ -24,6 +24,12 @@ export default function QuizPanel({ questions, onClose, onDelete }) {
   };
   const right = (i) => questions[i].options[picks[i]] === questions[i].answer;
 
+  const finish = () => {
+    setFinished(true);
+    const wrong = questions.filter((q, i) => i in picks && !right(i)).map((q) => q.id);
+    if (wrong.length) onMistakes(wrong);
+  };
+
   if (finished) {
     const score = questions.filter((_, i) => i in picks && right(i)).length;
     const skipped = total - Object.keys(picks).length;
@@ -32,7 +38,7 @@ export default function QuizPanel({ questions, onClose, onDelete }) {
         <div className="panel-in min-h-0 flex-1 overflow-y-auto">
           <p className="mt-6 text-6xl font-medium tracking-[-0.04em] text-white">{score}<span className="text-white/35"> / {total}</span></p>
           <p className="mt-3 text-white/65">
-            {score === total ? 'Every answer right.' : `${total - score - skipped} wrong${skipped ? `, ${skipped} skipped` : ''}. Open a question to see why.`}
+            {score === total ? 'Every answer right.' : `${total - score - skipped} wrong${skipped ? `, ${skipped} skipped` : ''}. Open a question to see why.${total - score - skipped ? ' What you got wrong comes back in revision.' : ''}`}
           </p>
           <ol className="mt-8 divide-y divide-line">
             {questions.map((q, i) => (
@@ -101,7 +107,7 @@ export default function QuizPanel({ questions, onClose, onDelete }) {
       </div>
       <div className="flex shrink-0 items-center justify-between pt-4">
         <button type="button" onClick={() => go(at - 1)} disabled={at === 0} className={GHOST}>Back</button>
-        <button type="button" onClick={() => (at === total - 1 ? setFinished(true) : go(at + 1))} className="btn-light h-11 px-6 text-sm">
+        <button type="button" onClick={() => (at === total - 1 ? finish() : go(at + 1))} className="btn-light h-11 px-6 text-sm">
           {at === total - 1 ? 'See result' : answered ? 'Next' : 'Skip'}
         </button>
       </div>

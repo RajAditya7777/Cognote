@@ -3,14 +3,16 @@ import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { ArrowUp, Bookmark, Check, Copy, Mic, Paperclip } from 'lucide-react';
 import { stripCitations } from '@/lib/citations';
-import { api, streamChat } from '@/lib/client-api';
+import { api, streamAnswer } from '@/lib/client-api';
 import { stripDiagrams } from '@/lib/diagram';
 import AddMenu from './AddMenu';
 import Answer from './Answer';
+import AskDoubt from './AskDoubt';
 import ChatSettings from './ChatSettings';
 import { greeting } from './greeting';
 import { IconButton } from './parts';
 import Pet from './Pet';
+import UsageMeter from './UsageMeter';
 
 const VoicePanel = dynamic(() => import('./VoicePanel'), { ssr: false });
 
@@ -44,6 +46,7 @@ const STARTERS = ['Teach me these notes, topic by topic', 'What matters most for
 // Short on purpose: the server then keeps to the language of the conversation.
 const AFTER_LESSON = ['Next topic', 'Explain it more simply', 'Test me on this'];
 const LESSON_LENGTH = 1200;
+const MARK = 'doubt'; // styled in globals.css
 const PET_AWAY = 'cognote-pet-away';
 
 function petIsAway() {
@@ -54,7 +57,7 @@ function petIsAway() {
   }
 }
 
-export default function MainContent({ ref, notebookId, user, files, file, notes, plan, onPlan, selectedFileIds, uploading, generating, voice, board, onVoice, onPick, onSources, onStudy, onNotes, onSaveAnswer, onCite }) {
+export default function MainContent({ ref, notebookId, user, files, file, notes, plan, onPlan, selectedFileIds, uploading, generating, voice, board, onVoice, onPick, onSources, onStudy, onNotes, practice, onPractice, onSaveAnswer, doubted, clearing, onDoubt, onCite }) {
   const [message, setMessage] = useState('');
   const [history, setHistory] = useState(null); // null until loaded
   const [thinking, setThinking] = useState(false);
@@ -69,6 +72,8 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
   const lastTop = useRef(0);
   const asked = useRef(null); // the latest question
   const reading = useRef(false); // whether an answer is being read from its start
+  const place = useRef(null); // what the reader is looking at, and how far down it is
+  const resizedAt = useRef(0);
   const ready = history !== null;
   const talking = thinking || history?.length > 0;
   const docked = talking; // the box sits at the bottom once there is something above it
@@ -88,7 +93,15 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
   useEffect(() => {
     if (!talking) return;
     const box = scroller.current;
+    let width = box.clientWidth;
     const follow = () => {
+      // A panel that opens or closes beside the chat wraps the text anew. The lines being read stay where they are.
+      if (box.clientWidth !== width) {
+        width = box.clientWidth;
+        resizedAt.current = performance.now();
+        if (place.current) box.scrollTop += place.current.at.getBoundingClientRect().top - place.current.top;
+        return;
+      }
       if (!atEnd.current) return;
       const top = reading.current && asked.current ? box.scrollTop + asked.current.getBoundingClientRect().top - box.getBoundingClientRect().top - 24 : Infinity;
       box.scrollTop = Math.max(reading.current ? box.scrollTop : 0, Math.min(box.scrollHeight - box.clientHeight, top));
@@ -118,7 +131,7 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
     setError('');
     setThinking(true);
     try {
-      const { plan: newPlan, ...answer } = await streamChat(notebookId, { message: content, fileIds: selectedFileIds }, setDraft);
+      const { plan: newPlan, ...answer } = await streamAnswer(`/notebooks/${notebookId}/chat`, { message: content, fileIds: selectedFileIds }, setDraft);
       setHistory((list) => [...list, { ...answer, planned: Boolean(newPlan) }]);
       if (newPlan) onPlan(newPlan);
     } catch (e) {
@@ -158,7 +171,25 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
     if (box.scrollHeight - box.scrollTop - box.clientHeight < 140) atEnd.current = true;
     else if (box.scrollTop < lastTop.current) atEnd.current = false;
     lastTop.current = box.scrollTop;
+    // Not while a panel moves: those are our own corrections, not the reader.
+    if (performance.now() - resizedAt.current < 400) return;
+    const { left, top, width, height } = box.getBoundingClientRect();
+    const at = document.elementFromPoint(left + width / 2, top + height * 0.3)?.closest('[data-answer] *');
+    if (at) place.current = { at, top: at.getBoundingClientRect().top };
   };
+
+  const askDoubt = ({ quote, messageId, range }) => {
+    atEnd.current = false;
+    place.current = { at: range, top: range.getBoundingClientRect().top };
+    if (window.CSS?.highlights) CSS.highlights.set(MARK, new Highlight(range));
+    onDoubt({ quote, messageId });
+  };
+
+  // The part stays marked while its doubt is open, so that the reader finds it again.
+  useEffect(() => {
+    if (!doubted) window.CSS?.highlights?.delete(MARK);
+  }, [doubted]);
+  useEffect(() => () => { window.CSS?.highlights?.delete(MARK); }, []);
 
   if (!ready) return <section aria-label="Chat" aria-busy="true" className="flex-1" />;
 
@@ -168,7 +199,7 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
 
       <div ref={scroller} onScroll={track} className={`flex min-h-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-6 ${docked ? 'fade-edges' : ''}`}>
         {!docked && (
-          <div className="mx-auto mt-auto w-full max-w-[46rem] pb-9 pt-4 text-center max-sm:pb-13 touch-flat:pb-4">
+          <div className="mx-auto mt-auto w-full max-w-[46rem] pb-18 pt-4 text-center max-sm:pb-15 touch-flat:pb-4">
             <h2 className="text-balance break-words text-[clamp(2rem,4.4vw,3.25rem)] font-semibold leading-[1.1] tracking-[-0.035em] text-white">{hello}</h2>
             <p className="mt-3 text-base text-white/55 sm:text-lg touch-flat:hidden">{files.length ? 'Learn your notes topic by topic, or just ask.' : 'Add a PDF, then ask it anything.'}</p>
           </div>
@@ -179,13 +210,13 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
               item.role === 'user' ? (
                 <p key={i} ref={i >= history.length - 2 ? asked : undefined} className="ml-auto w-fit max-w-[80%] whitespace-pre-wrap break-words rounded-[1.4rem] bg-raised px-4.5 py-2.5 text-base leading-relaxed text-white">{item.content}</p>
               ) : (
-                <div key={i} className="answer text-white/90"><Answer content={item.content} citations={item.citations} onCite={onCite} /><div className="-ml-2 mt-2 flex"><CopyButton content={item.content} />{item.id && <SaveButton saved={notes.some((n) => n.messageId === item.id)} onSave={() => onSaveAnswer(item.id)} />}</div>
+                <div key={i} data-answer={item.id ?? ''} className="answer text-white/90"><Answer content={item.content} citations={item.citations} onCite={onCite} /><div className="-ml-2 mt-2 flex"><CopyButton content={item.content} />{item.id && <SaveButton saved={notes.some((n) => n.messageId === item.id)} onSave={() => onSaveAnswer(item.id)} />}</div>
                   {item.planned && <button type="button" onClick={openStyle} className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-white/55 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-white/70"><Check className="size-4 text-lilac" />Study plan saved. See or change it</button>}
                 </div>
               ),
             )}
             {thinking && (draft
-              ? <div className="answer text-white/90"><Answer content={draft} /></div>
+              ? <div data-answer="" className="answer text-white/90"><Answer content={draft} /></div>
               : <p role="status" className="w-fit animate-pulse text-base text-white/60">{files.length ? 'Reading your notes' : 'Thinking'}</p>)}
             {taught && (
               <div className="flex flex-wrap gap-2">
@@ -195,6 +226,8 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
           </div>
         )}
       </div>
+
+      {talking && <AskDoubt scroller={scroller} onAsk={askDoubt} />}
 
       <div className="relative mx-auto w-full max-w-[48rem] shrink-0 px-3 sm:px-4">
         <div aria-hidden="true" data-docked={docked || undefined} className="dawn"><span /></div>
@@ -234,7 +267,7 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
               className="block w-full resize-none bg-transparent px-5 pb-1 pt-4 text-base leading-6 text-white outline-none placeholder:text-white/40"
             />
             <div className="flex cursor-default items-center gap-2 px-3 pb-3 pt-1">
-              <AddMenu files={files} file={file} uploading={uploading} generating={generating} onPick={onPick} onSources={onSources} onStudy={(type, count) => onStudy(type, file, count)} onNotes={onNotes} onStyle={openStyle} petAway={petAway} onPet={togglePet} />
+              <AddMenu files={files} file={file} uploading={uploading} generating={generating} onPick={onPick} onSources={onSources} onStudy={(type, count) => onStudy(type, file, count)} onNotes={onNotes} practice={practice} onPractice={onPractice} onStyle={openStyle} petAway={petAway} onPet={togglePet} />
               {(uploading || files.length > 0) && (
                 <button type="button" onClick={onSources} className="h-9 min-w-0 cursor-pointer truncate rounded-full px-3 text-sm text-white/55 outline-none transition-colors hover:bg-white/7 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70">
                   {uploading ? <span role="status" className="animate-pulse">Reading your PDF</span> : `${used} source${used === 1 ? '' : 's'}`}
@@ -259,10 +292,13 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
             ) : <button type="button" onClick={onPick} disabled={Boolean(uploading)} className={CHIP}><Paperclip className="size-4" />{uploading ? 'Reading your PDF' : 'Add a PDF'}</button>}
           </div>
         )}
-        <p className="mx-auto mt-auto max-w-[40rem] text-balance pb-3 pt-2.5 text-center text-xs leading-relaxed text-white/45 touch-flat:hidden">
+        <div className="mt-auto flex w-full max-w-[46rem] flex-wrap items-center justify-center gap-x-4 pb-3 pt-1.5 touch-flat:hidden sm:justify-between">
+        <UsageMeter busy={thinking || clearing || Boolean(generating)} />
+        <p className="text-balance py-1 text-center text-xs leading-relaxed text-white/45">
           {/* On a computer the sources panel says where PDFs go. */}
           {docked || files.length ? 'Cognote can make mistakes, so check the sources.' : <span className="lg:hidden">PDFs go to Groq and Google Gemini to create answers. Google may use them to improve its products, so leave out confidential files.</span>}
         </p>
+        </div>
         <span className="h-[env(safe-area-inset-bottom)] shrink-0 touch-flat:min-h-2" />
       </div>
     </section>

@@ -13,8 +13,8 @@ const SECTIONS = [
   ['What we store', [
     'Your account: email address, name, optional username, and a scrambled (hashed) form of your password if you set one.',
     'If you use Google: your Google account ID, name, email address and the web address of your profile photo. Cognote cannot see your Gmail, Drive, contacts or Google password.',
-    'Your keys: the Groq and Gemini keys and the database address you add. They are encrypted before they are saved, used only for your own requests, and never shown again. If a provider refuses one, we note that, so we can ask you for a new one.',
-    'Your study material, in your own Neon database: the names of your PDFs and the text inside them, your notebooks, chats, study plans, answer style, notes, flashcards, quizzes, summaries, mind maps and exam sheets. Your browser reads the PDF, and only its text is uploaded.',
+    'Your keys: the Groq and Gemini keys and the database address you add. They are encrypted before they are saved, used only for your own requests, and never shown again. If a provider refuses one, we note that, so we can ask you for a new one. We also count how much of your free AI limits is used, to show you what is left.',
+    'Your study material, in your own Neon database: the names of your PDFs and the text inside them, your notebooks, chats, doubts, study plans, answer style, notes, flashcards, quizzes, summaries, mind maps and exam sheets, your exam date and syllabus, mocks with your answers and marks, explanations, and revision cards. Your browser reads the PDF, and only its text is uploaded.',
     'For safety: a short-lived count of sign-in attempts and AI requests, some of it linked to your IP address, to stop abuse.',
   ]],
   ['Voice conversations', [
@@ -28,14 +28,14 @@ const SECTIONS = [
     'Google account details are used only to sign you in and show your name and photo. They are never sent to the AI services.',
   ]],
   ['Who it is shared with', [
-    'Groq and Google Gemini receive, through your own keys, your question, recent chat, answer style and text from your PDFs to write answers and study material. Google may use text sent to Gemini to improve its products, so leave out confidential documents.',
+    'Groq and Google Gemini receive, through your own keys, your question, recent chat, answer style, syllabus, the answers you want marked and text from your PDFs to write answers and study material, and to mark your work. If you speak an explanation, Groq receives the recording to turn it into text, and your browser may use the speech service of its maker, such as Google or Apple, to show your words while you speak. Cognote does not keep the recording. Google may use text sent to Gemini to improve its products, so leave out confidential documents.',
     'Neon stores two things: your account and encrypted keys in Cognote’s database, and your study material in yours. Vercel runs the website, so your data passes through it.',
   ]],
   ['Cookies', [
     'One cookie keeps you signed in for up to 7 days. Another lasts up to 10 minutes while you sign in with Google. Neither is used for ads or tracking.',
   ]],
   ['Keeping and deleting it', [
-    'Your data stays until you delete it. Deleting a PDF removes its text and the study material made from it. Deleting a notebook also removes its PDFs, chats and notes.',
+    'Your data stays until you delete it. Deleting a PDF removes its text and the study material made from it. Deleting a notebook also removes its PDFs, chats, doubts and notes.',
     'You can remove a key at any time under “Your keys”. Removing the database only disconnects it: your study material stays in your Neon account until you delete it there.',
     'To remove Cognote’s access to your Google account, open the third-party connections page in your Google Account.',
   ]],

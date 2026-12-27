@@ -47,16 +47,21 @@ model UserKey {
 }
 
 model Notebook {
-  id           String    @id @default(cuid())
+  id           String        @id @default(cuid())
   title        String
-  customPrompt String?   @db.Text
+  customPrompt String?       @db.Text
   userId       String
-  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   files        File[]
   messages     Message[]
   notes        Note[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  studyPlan    StudyPlan?
+  reviews      Review[]
+  explanations Explanation[]
+  doubts       Doubt[]
+  mocks        Mock[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   @@index([userId])
 }
@@ -75,6 +80,7 @@ model File {
   quiz          Quiz[]
   materials     Material[]
   chunks        Chunk[]
+  reviews       Review[]
   messages      Message[]
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
@@ -103,10 +109,10 @@ model Note {
   @@index([notebookId])
 }
 
-// A mind map or an exam sheet, see lib/server/ai.js for what `data` holds.
+// A mind map, an exam sheet (lib/server/ai.js) or the topics to explain (lib/server/topics.js).
 model Material {
   id        String   @id @default(cuid())
-  type      String // 'mindmap' or 'exam'
+  type      String // 'mindmap', 'exam' or 'topics'
   data      Json
   fileId    String
   file      File     @relation(fields: [fileId], references: [id], onDelete: Cascade)
@@ -114,6 +120,89 @@ model Material {
   updatedAt DateTime @updatedAt
 
   @@unique([fileId, type])
+}
+
+// Which topic to study on which day, see lib/server/planner.js for what `data` holds.
+model StudyPlan {
+  notebookId String   @id
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  exam       String // the day of the exam, "2027-03-14"
+  minutes    Int // study time per day
+  syllabus   String   @default("") @db.Text
+  data       Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// A revision card and what is known about how well it is remembered.
+model Review {
+  id         String    @id @default(cuid())
+  key        String // what it was made from, so nothing is added twice
+  origin     String // 'flashcard', 'quiz', 'mock' or 'teachback'
+  front      String    @db.Text
+  back       String    @db.Text
+  source     Json? // like one citation on Message
+  memory     Json? // the state FSRS keeps
+  due        DateTime? // empty once the student has removed the card
+  lastReview DateTime?
+  notebookId String
+  notebook   Notebook  @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  fileId     String?
+  file       File?     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+
+  @@unique([notebookId, key])
+  @@index([notebookId, due])
+  @@index([fileId])
+}
+
+// A topic the student explains in their own words. `data` holds the points a full explanation has.
+model Explanation {
+  id         String   @id @default(cuid())
+  topic      String   @db.Text
+  data       Json
+  answer     String?  @db.Text
+  result     Json?
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([notebookId])
+}
+
+// A doubt asked beside the chat, with its follow-up questions.
+model Doubt {
+  id         String   @id @default(cuid())
+  quote      String   @default("") @db.Text // what the student selected in an answer
+  messageId  String? // the answer it is from; not a relation, like on Note
+  turns      Json // [{ question, answer, citations }], citations as on Message
+  notebookId String
+  notebook   Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([notebookId])
+}
+
+// A mock exam, see lib/server/mock.js.
+model Mock {
+  id         String    @id @default(cuid())
+  number     Int
+  status     String    @default("writing") // then 'ready', 'marking', 'marked'
+  format     Json
+  questions  Json
+  answers    Json // by the keys from questionParts() in lib/practice.js
+  marks      Json // by the same keys
+  score      Float?
+  total      Float     @default(0)
+  startedAt  DateTime?
+  notebookId String
+  notebook   Notebook  @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([notebookId])
 }
 
 model Summary {
@@ -212,4 +301,14 @@ model Chunk {
 model ModelCooldown {
   model String   @id // "<user>:<model>", because every key has its own limits
   until DateTime
+}
+
+// How much of a free AI limit is used, as of `updatedAt`. See lib/server/usage.js.
+model ModelUsage {
+  model        String   @id // "<user>:<model>"
+  requests     Float    @default(0)
+  tokens       Float    @default(0)
+  requestLimit Int? // null while the provider has not said
+  tokenLimit   Int?
+  updatedAt    DateTime
 }

@@ -8,7 +8,14 @@ export const GET = route(({ userId }) =>
   { data: true },
 );
 
-export const POST = route(({ userId }) =>
-  db.notebook.create({ data: { userId, title: 'Untitled Notebook' }, include }),
+/** "Untitled 1", then "Untitled 2" and so on, so that new notebooks can be told apart. */
+async function nextTitle(userId) {
+  const untitled = await db.notebook.findMany({ where: { userId, title: { startsWith: 'Untitled ' } }, select: { title: true } });
+  const numbers = untitled.map(({ title }) => Number(title.match(/^Untitled (\d{1,6})$/)?.[1] ?? 0));
+  return `Untitled ${Math.max(0, ...numbers) + 1}`;
+}
+
+export const POST = route(
+  async ({ userId }) => db.notebook.create({ data: { userId, title: await nextTitle(userId) }, include }),
   { data: true },
 );
