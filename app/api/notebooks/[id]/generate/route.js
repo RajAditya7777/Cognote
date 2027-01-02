@@ -3,8 +3,7 @@ import { QUIZ_SIZES } from '@/lib/limits';
 import { makeExamSheet, makeFlashcards, makeMindMap, makeQuiz, summarize } from '@/lib/server/ai';
 import { ApiError, loadSources, requireNotebook, route } from '@/lib/server/api';
 import { db } from '@/lib/server/context';
-import { prisma } from '@/lib/server/prisma';
-import { limitAiUse, refundAiUse } from '@/lib/server/rate-limit';
+import { counted } from '@/lib/server/rate-limit';
 import { forgetFlashcards } from '@/lib/server/revision';
 import { preferences } from '@/lib/server/tutor';
 
@@ -17,39 +16,35 @@ const body = z.object({
 });
 
 export const POST = route(
-  async ({ userId, params, body: { type, fileIds, count } }) => {
+  async ({ userId, params, customPrompt, body: { type, fileIds, count } }) => {
     const { id, customPrompt: plan } = await requireNotebook(userId, params.id);
     const files = await loadSources(userId, id, fileIds);
     if (!files.length) throw new ApiError(400, 'Add a source first');
-    await limitAiUse(userId);
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { customPrompt: true } });
-    const input = { files, customPrompt: preferences(user?.customPrompt, plan) };
+    const input = { files, customPrompt: preferences(customPrompt, plan) };
 
     // Results are still stored per source; the first chosen source holds them.
     const fileId = fileIds[0] ?? files[0].id;
-    let made = 1;
-    try {
+    const made = await counted('ai', userId, async () => {
       if (type === 'summary') {
         const content = await summarize(input);
         await db.summary.upsert({ where: { fileId }, update: { content }, create: { fileId, content } });
-      } else if (type === 'mindmap' || type === 'exam') {
+        return 1;
+      }
+      if (type === 'mindmap' || type === 'exam') {
         const data = await (type === 'mindmap' ? makeMindMap : makeExamSheet)(input);
         await db.material.upsert({ where: { fileId_type: { fileId, type } }, update: { data }, create: { fileId, type, data } });
-      } else {
-        const table = type === 'quiz' ? db.quiz : db.flashcard;
-        const items =
-          type === 'quiz' ? await makeQuiz({ ...input, count }) : await makeFlashcards({ ...input, count: 10 });
-        made = items.length;
-        if (type === 'flashcards') await forgetFlashcards(fileId);
-        await db.$transaction([
-          table.deleteMany({ where: { fileId } }),
-          table.createMany({ data: items.map((item) => ({ ...item, fileId })) }),
-        ]);
+        return 1;
       }
-    } catch (error) {
-      await refundAiUse(userId);
-      throw error;
-    }
+      const quiz = type === 'quiz';
+      const items = quiz ? await makeQuiz({ ...input, count }) : await makeFlashcards({ ...input, count: 10 });
+      if (!quiz) await forgetFlashcards(fileId);
+      const table = quiz ? db.quiz : db.flashcard;
+      await db.$transaction([
+        table.deleteMany({ where: { fileId } }),
+        table.createMany({ data: items.map((item) => ({ ...item, fileId })) }),
+      ]);
+      return items.length;
+    });
     return { type, fileId, made };
   },
   { body, data: true },

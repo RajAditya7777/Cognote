@@ -3,7 +3,8 @@ import { INTRO_SCRIPT } from '@/components/space/intro';
 import './globals.css';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
-const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'] });
+// Only for code in answers, so it loads when there is some.
+const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin'], preload: false });
 const michroma = Michroma({ variable: '--font-michroma', subsets: ['latin'], weight: '400' });
 
 export const metadata = {
@@ -15,7 +16,7 @@ export const viewport = { themeColor: '#02010d', colorScheme: 'dark', interactiv
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} ${michroma.variable} antialiased`} suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
         {children}

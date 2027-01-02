@@ -6,19 +6,23 @@ import { KEY_PROBLEM, api } from '@/lib/client-api';
 import { GUIDES } from './guides';
 import KeysDialog from './KeysDialog';
 
-const Keys = createContext({ states: null, saves: 0, show: () => {} });
+const Keys = createContext({ user: null, states: null, saves: 0, show: () => {}, onUser: () => {} });
 
-/** { states, saves, show }. `saves` goes up whenever a key was saved, so pages can load again. */
+/** { user, states, saves, show, onUser }. `user` is null until loaded, and `saves` goes up whenever a key was saved, so pages can load again. */
 export const useKeys = () => useContext(Keys);
 
-/** Knows the state of the person's keys, and opens the dialog when one is missing or has expired. */
+/** Knows the person and the state of their keys, and opens the dialog when one is missing or has expired. */
 export default function KeysProvider({ children }) {
+  const [user, setUser] = useState(null);
   const [states, setStates] = useState(null);
   const [saves, setSaves] = useState(0);
   const [open, setOpen] = useState(null); // { kind } while the dialog is open
   const [quiet, setQuiet] = useState([]); // expired keys whose notice was closed
 
-  const refresh = useCallback(() => api('/keys').then(setStates).catch(() => {}), []);
+  const refresh = useCallback(() => api('/me').then(({ keys, ...person }) => {
+    setUser(person);
+    setStates(keys);
+  }).catch(() => setUser((now) => now ?? {})), []); // the pages also work without a name
 
   useEffect(() => {
     refresh().then(() => {
@@ -45,7 +49,7 @@ export default function KeysProvider({ children }) {
 
   const expired = !open && GUIDES.find(({ kind }) => states?.[kind].state === 'refused' && !quiet.includes(kind));
   return (
-    <Keys.Provider value={{ states, saves, show: (kind) => setOpen({ kind }) }}>
+    <Keys.Provider value={{ user, states, saves, show: (kind) => setOpen({ kind }), onUser: (change) => setUser((now) => ({ ...now, ...change })) }}>
       {children}
       {expired && (
         <div role="alert" className="panel-in fixed left-1/2 top-[4.75rem] z-50 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 items-center gap-1 rounded-full border border-amber-200/20 bg-[#211b12] py-1.5 pl-5 pr-1.5 text-sm text-amber-100 shadow-xl shadow-black/50">

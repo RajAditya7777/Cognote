@@ -93,11 +93,11 @@ export default function KeysDialog({ states, start, onChange, onClose }) {
   const save = async (event) => {
     event.preventDefault();
     if (!pasting) return close();
-    const inputs = [...form.current.querySelectorAll('input')];
+    const inputs = [...form.current.querySelectorAll('.keys-box')].filter((box) => box.name);
     const filled = inputs.map(({ name, value }) => [name, value.trim()]).filter(([, value]) => value);
     if (!filled.length) return inputs[0].focus();
     setErrors({});
-    for (const [kind, value] of filled) await send(kind, 'PUT', { value });
+    for (const [kind, value] of filled) await send(kind, 'PUT', { value, consent: true });
   };
 
   return (
@@ -114,6 +114,12 @@ export default function KeysDialog({ states, start, onChange, onClose }) {
           const { kind } = guide;
           return <Field key={kind} guide={guide} saved={states[kind]} changing={Boolean(changing[kind])} busy={Boolean(checking)} checking={checking === kind} error={errors[kind]} onChanging={(on) => change(kind, on)} onRemove={() => send(kind, 'DELETE')} />;
         })}
+        {pasting && (
+          <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-white/60">
+            <input type="checkbox" required className="mt-1 size-4 shrink-0 accent-glow" />
+            I am 18 or older, these keys are mine, and Cognote may store them encrypted and use them for my requests.
+          </label>
+        )}
         <button type="submit" disabled={Boolean(checking)} className="keys-send">{checking ? 'Checking' : pasting ? 'Save' : 'Done'}</button>
       </form>
     </dialog>

@@ -12,9 +12,10 @@ import Planet from '@/components/space/Planet';
 import DeleteDialog from '@/components/ui/DeleteDialog';
 import Starfield from '@/components/space/Starfield';
 import { dive } from '@/components/space/dive';
-import { api } from '@/lib/client-api';
+import { api, preloadNotebook } from '@/lib/client-api';
 
 const EASE = [0.2, 0.7, 0.2, 1];
+let lastSeen = null; // the list as it was, to show at once on coming back
 
 function ago(value) {
   const hours = Math.floor((Date.now() - new Date(value)) / 3_600_000);
@@ -27,9 +28,10 @@ function ago(value) {
 
 const sources = (n) => (n ? `${n} source${n === 1 ? '' : 's'}` : 'No sources yet');
 
-/** Opens a notebook by flying into its planet. New tabs and similar clicks stay ordinary links. */
-function flyIn(event, href) {
+/** Opens a notebook by flying into its planet, while it loads. New tabs and similar clicks stay ordinary links. */
+function flyIn(event, id, href) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  preloadNotebook(id);
   const planet = event.currentTarget.closest('[data-planet]')?.querySelector('canvas');
   if (planet) dive(planet, href);
 }
@@ -59,7 +61,7 @@ function Latest({ notebook, creating, onCreate, onDelete }) {
           {count ? `${sources(count)} in orbit` : 'Add a PDF and it gets its first moon'} <span aria-hidden="true" className="px-1.5 text-white/30">/</span> {ago(notebook.updatedAt)}
         </p>
         <div className="hero-in mt-9 flex flex-wrap items-center justify-center gap-2 [animation-delay:0.8s] touch-flat:mt-5 touch-flat:justify-start sm:gap-3 lg:justify-start">
-          <Link href={href} onClick={(e) => flyIn(e, href)} className="btn-light h-14 px-6 sm:px-10">Open notebook</Link>
+          <Link href={href} onClick={(e) => flyIn(e, notebook.id, href)} className="btn-light h-14 px-6 sm:px-10">Open notebook</Link>
           <button type="button" onClick={onCreate} disabled={creating} className="flex h-14 cursor-pointer items-center gap-2 rounded-full border border-line px-5 text-white/85 sm:px-7 transition-colors hover:border-lilac/50 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-lilac disabled:opacity-60">
             <Plus className="size-4" />New
           </button>
@@ -95,7 +97,7 @@ function Orbiting({ notebook, index, onDelete }) {
         <Planet id={notebook.id} moons={notebook._count.files} delay={0.2 + Math.min(index, 7) * 0.12} className="w-full" />
       </div>
       <h3 className="-mt-3 line-clamp-2 break-words px-2 text-[17px] font-medium transition-colors group-hover:text-lilac">
-        <Link href={href} onClick={(e) => flyIn(e, href)} className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-lilac">{notebook.title}</Link>
+        <Link href={href} onClick={(e) => flyIn(e, notebook.id, href)} className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-lilac">{notebook.title}</Link>
       </h3>
       <p className="mt-1 text-[13px] text-white/55">{sources(notebook._count.files)}</p>
       <p className="text-[13px] text-white/55">{ago(notebook.updatedAt)}</p>
@@ -120,24 +122,20 @@ function NewRing({ creating, onCreate, large = false }) {
 
 export default function NotebooksPage() {
   const router = useRouter();
-  const { saves, show } = useKeys();
+  const { user, saves, show } = useKeys();
   const [locked, setLocked] = useState(false); // no working database to load from
-  const [notebooks, setNotebooks] = useState(null); // null until loaded
-  const [user, setUser] = useState(null);
+  const [notebooks, setNotebooks] = useState(lastSeen); // null until loaded
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [doomed, setDoomed] = useState(null); // the notebook the delete dialog is about
 
   useEffect(() => {
-    api('/me').then(setUser).catch((e) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
     api('/notebooks')
       .then((list) => { setNotebooks(list); setLocked(false); setError(''); })
       .catch((e) => (e.key ? setLocked(true) : setError(e.message)));
   }, [saves]);
+  useEffect(() => { lastSeen = notebooks; }, [notebooks]);
 
   const create = async (event) => {
     const button = event.currentTarget;
@@ -146,6 +144,7 @@ export default function NotebooksPage() {
     try {
       const { id } = await api('/notebooks', { method: 'POST' });
       const href = `/notebooks/${id}`;
+      preloadNotebook(id);
       dive(button.querySelector('[data-ring]') ?? button, href);
       router.push(href);
     } catch (e) {

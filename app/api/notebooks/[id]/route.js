@@ -1,24 +1,28 @@
 import { z } from 'zod';
 import { requireNotebook, route } from '@/lib/server/api';
 import { db } from '@/lib/server/context';
+import { notebookMessages } from '@/lib/server/messages';
 import { NOTE_FIELDS } from '@/lib/server/notes';
+import { practiceOf } from '@/lib/server/practice';
 
-export const GET = route(async ({ userId, params }) => {
-  const notebook = await requireNotebook(userId, params.id);
-  const where = { userId, notebookId: notebook.id };
-  const [files, notes] = await Promise.all([
+/** Everything the notebook page shows, in one answer. The chat only comes along with `chat`, when the page opens. */
+export const GET = route(async ({ req, userId, params }) => {
+  const where = { userId, notebookId: params.id };
+  const [[notebook, practice], files, notes, messages] = await Promise.all([
+    requireNotebook(userId, params.id).then(async (found) => [found, await practiceOf(found, req)]),
     db.file.findMany({
       where,
       orderBy: { createdAt: 'desc' },
       select: { id: true, filename: true, createdAt: true, quiz: true, flashcards: true, summary: true, materials: { select: { type: true, data: true } } },
     }),
     db.note.findMany({ where, orderBy: { createdAt: 'desc' }, select: NOTE_FIELDS }),
+    new URL(req.url).searchParams.has('chat') ? notebookMessages(userId, params.id, 200) : undefined,
   ]);
   return {
     notebook,
     // Mind maps and exam sheets become file.mindmap and file.exam.
     files: files.map(({ materials, ...file }) => ({ ...file, ...Object.fromEntries(materials.map((m) => [m.type, m.data])) })),
-    notes,
+    notes, practice, messages,
   };
 }, { data: true });
 

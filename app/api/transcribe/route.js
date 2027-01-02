@@ -1,5 +1,5 @@
 import { ApiError, route } from '@/lib/server/api';
-import { limitAiUse } from '@/lib/server/rate-limit';
+import { counted } from '@/lib/server/rate-limit';
 import { transcribe } from '@/lib/server/transcribe';
 
 export const maxDuration = 60;
@@ -14,6 +14,5 @@ export const POST = route(async ({ req, userId }) => {
   const audio = await req.arrayBuffer();
   if (audio.byteLength > LARGEST) throw new ApiError(413, 'This recording is too long');
   if (audio.byteLength < 1000) throw new ApiError(400, 'Nothing was recorded. Please try again.');
-  await limitAiUse(userId);
-  return { text: await transcribe(audio, type) };
+  return { text: await counted('ai', userId, () => transcribe(audio, type)) };
 }, { data: true });

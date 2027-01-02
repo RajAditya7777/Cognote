@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import AccountMenu from '@/components/account/AccountMenu';
 import Logo from '@/components/brand/Logo';
+import { api } from '@/lib/client-api';
 
 const LINKS = [
   ['How it works', '#how-it-works'],
@@ -14,16 +14,18 @@ const LINKS = [
   ['Languages', '#languages'],
 ];
 
-export default function Nav({ user }) {
+export default function Nav() {
   const [open, setOpen] = useState(false);
-  const router = useRouter();
+  const [user, setUser] = useState(null);
 
-  // The browser's Back button can show an old copy of this page, from before signing in or out.
   useEffect(() => {
-    const refresh = (event) => event.persisted && router.refresh();
-    window.addEventListener('pageshow', refresh);
-    return () => window.removeEventListener('pageshow', refresh);
-  }, [router]);
+    const look = () => api('/visitor').then(setUser).catch(() => {}); // the page is fine without it
+    // The browser's Back button can show an old copy of this page, from before signing in or out.
+    const back = (event) => event.persisted && look();
+    look();
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
 
   return (
     <header className="nav-in fixed inset-x-0 top-4 z-50 px-4 sm:top-8 touch-flat:top-3">

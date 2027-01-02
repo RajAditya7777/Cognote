@@ -32,7 +32,7 @@ export const GUIDES = [
     placeholder: 'postgresql://…',
     link: ['https://console.neon.tech', 'Open Neon'],
     steps: [
-      'Open Neon with the link below and sign up. Create a project with any name.',
+      'Open Neon with the link below and sign up. Create a project just for Cognote, with the region Singapore.',
       'Open the project and press “Connect” at the top.',
       'Press “Show password” first. With the stars (****) the line does not work.',
       'Now press “Copy snippet” and paste the whole line above.',

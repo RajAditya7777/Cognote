@@ -13,7 +13,7 @@ const SECTIONS = [
   ['What we store', [
     'Your account: email address, name, optional username, and a scrambled (hashed) form of your password if you set one.',
     'If you use Google: your Google account ID, name, email address and the web address of your profile photo. Cognote cannot see your Gmail, Drive, contacts or Google password.',
-    'Your keys: the Groq and Gemini keys and the database address you add. They are encrypted before they are saved, used only for your own requests, and never shown again. If a provider refuses one, we note that, so we can ask you for a new one. We also count how much of your free AI limits is used, to show you what is left.',
+    'Your keys: the Groq and Gemini keys and the database address you add. They are saved only after you agree, encrypted first, used only for your own requests, and never shown again. If a provider refuses one, we note that, so we can ask you for a new one. We also count how much of your free AI limits is used, to show you what is left.',
     'Your study material, in your own Neon database: the names of your PDFs and the text inside them, your notebooks, chats, doubts, study plans, answer style, notes, flashcards, quizzes, summaries, mind maps and exam sheets, your exam date and syllabus, mocks with your answers and marks, explanations, and revision cards. Your browser reads the PDF, and only its text is uploaded.',
     'For safety: a short-lived count of sign-in attempts and AI requests, some of it linked to your IP address, to stop abuse.',
   ]],
@@ -37,6 +37,7 @@ const SECTIONS = [
   ['Keeping and deleting it', [
     'Your data stays until you delete it. Deleting a PDF removes its text and the study material made from it. Deleting a notebook also removes its PDFs, chats, doubts and notes.',
     'You can remove a key at any time under “Your keys”. Removing the database only disconnects it: your study material stays in your Neon account until you delete it there.',
+    'You can delete your account at any time in your profile. This removes your account, your keys and our counts at once, and your notebooks from your Neon database if it is connected and can be reached.',
     'To remove Cognote’s access to your Google account, open the third-party connections page in your Google Account.',
   ]],
 ];
@@ -47,7 +48,7 @@ export default function PrivacyPage() {
       <div className="mx-auto max-w-2xl">
         <Link href="/" aria-label="Cognote home" className="inline-block py-2"><Logo className="text-[15px]" /></Link>
         <h1 className="mt-10 text-4xl font-medium tracking-[-0.03em] sm:text-5xl">Privacy policy</h1>
-        <p className="mt-4 text-white/60">Last updated 26 December 2026</p>
+        <p className="mt-4 text-white/60">Last updated 2 January 2027</p>
         <p className="mt-8 leading-relaxed text-white/80">Cognote is a study tool: you add PDFs, ask questions and get answers with sources. This page explains what happens to your data. Cognote is for adults aged 18 and over.</p>
         {SECTIONS.map(([title, points]) => (
           <section key={title} className="mt-10">
@@ -60,7 +61,7 @@ export default function PrivacyPage() {
         <section className="mt-10">
           <h2 className="text-xl font-medium">Contact</h2>
           <p className="mt-4 leading-relaxed text-white/75">
-            To ask a question or have your whole account deleted, use the support email shown on the Google sign-in screen, or open an issue on{' '}
+            To ask a question, use the support email shown on the Google sign-in screen, or open an issue on{' '}
             <a href="https://github.com/RajAditya7777/Cognote/issues" target="_blank" rel="noreferrer" className={LINK}>GitHub</a>. Issues are public, so leave out private details.
           </p>
         </section>

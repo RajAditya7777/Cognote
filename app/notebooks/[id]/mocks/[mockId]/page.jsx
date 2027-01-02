@@ -52,12 +52,12 @@ export default function MockPage() {
       retake().catch((e) => setError(e.message));
       return;
     }
-    Promise.all([api(`/mocks/${mockId}`), api(`/notebooks/${notebookId}`)]).then(([paper, { notebook }]) => {
-      setSubject(notebook.title);
+    api(`/mocks/${mockId}`).then((paper) => {
+      setSubject(paper.subject);
       setMock(paper);
       setError('');
     }).catch((e) => setError(e.message));
-  }, [mockId, notebookId, retake, saves]);
+  }, [mockId, retake, saves]);
 
   useEffect(() => { if (title) document.title = `${title} | Cognote`; }, [title]);
 

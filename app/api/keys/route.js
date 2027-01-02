@@ -13,9 +13,6 @@ export const maxDuration = 300; // moving many notebooks takes a while
 
 const kind = z.enum(KINDS);
 
-/** Whether each key is there and works. Never the keys themselves. */
-export const GET = route(({ userId }) => keyStates(userId));
-
 async function connect(userId, pasted) {
   const { address, hint } = readConnection(pasted);
   let client;
@@ -33,7 +30,7 @@ async function connect(userId, pasted) {
   return { address, hint, client };
 }
 
-/** Checks a key with its provider, then keeps it encrypted. */
+/** Checks a key with its provider, then keeps it encrypted. Never without consent, so `createdAt` also says when it was given. */
 export const PUT = route(
   async ({ userId, body: { kind: which, value } }) => {
     // Also keeps this from being used to try out stolen keys.
@@ -62,7 +59,7 @@ export const PUT = route(
     if (which !== 'database') await forgetUse(userId, MODELS.filter((m) => m.provider === which));
     return keyStates(userId);
   },
-  { body: z.object({ kind, value: z.string().trim().min(1, 'Paste the key first').max(2000, 'This is too long to be a key') }) },
+  { body: z.object({ kind, value: z.string().trim().min(1, 'Paste the key first').max(2000, 'This is too long to be a key'), consent: z.literal(true, 'Please tick the box first') }) },
 );
 
 /** Forgets a key. What is in the person's database stays there. */

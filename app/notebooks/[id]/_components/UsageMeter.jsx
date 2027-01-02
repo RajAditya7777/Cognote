@@ -19,6 +19,7 @@ export default function UsageMeter({ busy }) {
   const [usage, setUsage] = useState(null);
   const [open, setOpen] = useState(false);
   const { saves } = useKeys();
+  const [opened, setOpened] = useState(0);
   const root = useRef(null);
 
   // Looks again after each answer, after a new key, and when it is opened.
@@ -27,7 +28,7 @@ export default function UsageMeter({ busy }) {
     let gone = false;
     api('/usage').then((next) => { if (!gone) setUsage(next); }).catch(() => {}); // the old numbers stay
     return () => { gone = true; };
-  }, [busy, saves, open]);
+  }, [busy, saves, opened]);
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +46,7 @@ export default function UsageMeter({ busy }) {
 
   return (
     <div ref={root} className="relative">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-mx-2 flex h-8 cursor-pointer items-center gap-2.5 rounded-full px-2 text-xs text-white/55 outline-none transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">
+      <button type="button" aria-expanded={open} onClick={() => { setOpen(!open); if (!open) setOpened((n) => n + 1); }} className="-mx-2 flex h-8 cursor-pointer items-center gap-2.5 rounded-full px-2 text-xs text-white/55 outline-none transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-lilac">
         {all !== null && <span className="w-12"><Bar left={all} /></span>}
         <span className="tabular-nums">{all === null ? 'AI limit' : `${percent(all)} of AI limit left`}</span>
       </button>

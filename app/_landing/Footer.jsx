@@ -4,7 +4,7 @@ import { Rise } from './motion';
 
 const LINK = 'rounded-full px-4 py-2.5 max-sm:px-2 transition-colors duration-300 hover:text-white focus-visible:outline-2 focus-visible:outline-lilac';
 
-export default function Footer({ signedIn }) {
+export default function Footer() {
   return (
     <footer className="relative isolate flex h-svh min-h-[620px] flex-col items-center overflow-hidden bg-void px-5 text-center">
       <Dawn className="absolute inset-0 -z-10 size-full" />
@@ -16,9 +16,7 @@ export default function Footer({ signedIn }) {
         <nav aria-label="Footer" className="flex flex-wrap justify-center text-[15px] max-sm:text-sm text-white/75">
           <a href="#how-it-works" className={LINK}>How it works</a>
           <a href="#study-tools" className={LINK}>Study tools</a>
-          {signedIn
-            ? <Link href="/notebooks" className={LINK}>My notebooks</Link>
-            : <Link href="/auth" className={LINK}>Log in</Link>}
+          <Link href="/notebooks" className={LINK}>My notebooks</Link>
           <Link href="/privacy" className={LINK}>Privacy</Link>
         </nav>
         <p className="mx-auto mt-5 max-w-[42rem] text-pretty text-xs leading-relaxed text-white/55">

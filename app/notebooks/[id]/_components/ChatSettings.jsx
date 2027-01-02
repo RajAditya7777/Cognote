@@ -4,7 +4,7 @@ import { api } from '@/lib/client-api';
 const FIELD = 'field mt-3 resize-none py-3.5 text-base leading-relaxed sm:text-[15px]';
 
 /** The study plan of this notebook, which the chat also fills in by itself, and the answer style of the account. */
-export default function ChatSettings({ notebookId, plan, style, onPlan, onClose }) {
+export default function ChatSettings({ notebookId, plan, style, onPlan, onStyle, onClose }) {
   const ref = useRef(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -20,7 +20,10 @@ export default function ChatSettings({ notebookId, plan, style, onPlan, onClose 
     setSaving(true);
     setError('');
     try {
-      if (newStyle !== style) await api('/me', { method: 'PATCH', body: { customPrompt: newStyle } });
+      if (newStyle !== style) {
+        await api('/me', { method: 'PATCH', body: { customPrompt: newStyle } });
+        onStyle(newStyle);
+      }
       if (newPlan !== plan) {
         await api(`/notebooks/${notebookId}`, { method: 'PATCH', body: { customPrompt: newPlan } });
         onPlan(newPlan);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { EASE, StudyPanel } from './parts';
 
 // Forward: the top card slides away and the next one rises from the deck. Back is the reverse.
@@ -80,6 +80,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete, onRemake
               style={{ transform: `translateY(${depth * 11}px) scale(${1 - depth * 0.06})`, opacity: total - 1 - index >= depth ? 1.05 - depth * 0.3 : 0 }}
             />
           ))}
+          <MotionConfig reducedMotion="user">
           <AnimatePresence initial={false} custom={way}>
             <motion.div
               key={index}
@@ -120,6 +121,7 @@ export default function FlashcardPanel({ flashcards, onClose, onDelete, onRemake
               </motion.button>
             </motion.div>
           </AnimatePresence>
+          </MotionConfig>
         </div>
       </div>
 

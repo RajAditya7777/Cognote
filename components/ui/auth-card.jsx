@@ -103,10 +103,6 @@ export default function AuthCard({ initialMode = 'login', initialError = '', goo
     try {
       const name = `${firstName} ${lastName}`.trim();
       await api(`/auth/${mode}`, { method: 'POST', body: signUp ? { email, password, name } : { email, password } });
-      // Remove the token that earlier versions kept where page scripts could read it.
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      document.cookie = 'token=; path=/; max-age=0';
       window.location.assign(redirectTarget());
     } catch (e) {
       if (e.google) {

@@ -20,6 +20,7 @@ export const POST = route(
     const lower = email.toLowerCase();
     await rateLimit(`login-ip:${clientIp(req)}`, 30, 900);
     await rateLimit(`login:${clientIp(req)}:${lower}`, 10, 900);
+    await rateLimit(`login-account:${lower}`, 100, 3600); // guesses at one account from many addresses
 
     // Older accounts may have been saved with capital letters.
     const user =

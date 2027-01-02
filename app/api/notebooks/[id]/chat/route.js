@@ -3,8 +3,7 @@ import { answerResponse } from '@/lib/server/answer-stream';
 import { loadSources, requireNotebook, route } from '@/lib/server/api';
 import { db } from '@/lib/server/context';
 import { notebookMessages } from '@/lib/server/messages';
-import { prisma } from '@/lib/server/prisma';
-import { limitAiUse, refundAiUse } from '@/lib/server/rate-limit';
+import { counted } from '@/lib/server/rate-limit';
 import { replyAsTutor } from '@/lib/server/tutor';
 
 export const maxDuration = 300;
@@ -15,23 +14,15 @@ const body = z.object({
 });
 
 export const POST = route(
-  async ({ userId, params, body: { message, fileIds } }) => {
+  async ({ userId, params, customPrompt, body: { message, fileIds } }) => {
     const { id: notebookId, customPrompt: plan } = await requireNotebook(userId, params.id);
-    const [files, history, user] = await Promise.all([
+    const [files, history] = await Promise.all([
       loadSources(userId, notebookId, fileIds),
       notebookMessages(userId, notebookId, 24),
-      prisma.user.findUnique({ where: { id: userId }, select: { customPrompt: true } }),
     ]);
-    await limitAiUse(userId);
-
     const askedAt = new Date();
     const abort = new AbortController();
-    const { passages, stream, plan: newPlan } = await replyAsTutor({
-      files, history, message, customPrompt: user?.customPrompt, plan, signal: abort.signal,
-    }).catch(async (error) => {
-      await refundAiUse(userId);
-      throw error;
-    });
+    const { passages, stream, plan: newPlan } = await counted('ai', userId, () => replyAsTutor({ files, history, message, customPrompt, plan, signal: abort.signal }));
 
     return answerResponse({
       userId, passages, stream, abort,

@@ -3,10 +3,10 @@ import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import { ArrowUp, Bookmark, Check, Copy, Mic, Paperclip } from 'lucide-react';
 import { stripCitations } from '@/lib/citations';
-import { api, streamAnswer } from '@/lib/client-api';
+import { useKeys } from '@/components/keys/KeysProvider';
+import { streamAnswer } from '@/lib/client-api';
 import { stripDiagrams } from '@/lib/diagram';
 import AddMenu from './AddMenu';
-import Answer from './Answer';
 import AskDoubt from './AskDoubt';
 import ChatSettings from './ChatSettings';
 import { greeting } from './greeting';
@@ -14,6 +14,7 @@ import { IconButton } from './parts';
 import Pet from './Pet';
 import UsageMeter from './UsageMeter';
 
+const Answer = dynamic(() => import('./Answer'), { ssr: false }); // formulas and tables are the heaviest code here
 const VoicePanel = dynamic(() => import('./VoicePanel'), { ssr: false });
 
 const CHIP = 'flex h-10 cursor-pointer items-center gap-2 rounded-full border border-white/10 bg-ink/60 px-4 text-sm max-sm:gap-1.5 max-sm:px-3 max-sm:text-[13px] text-white/75 outline-none transition-colors hover:border-white/25 hover:text-white focus-visible:outline-2 focus-visible:outline-white/70 disabled:cursor-default disabled:opacity-50';
@@ -57,13 +58,14 @@ function petIsAway() {
   }
 }
 
-export default function MainContent({ ref, notebookId, user, files, file, notes, plan, onPlan, selectedFileIds, uploading, generating, voice, board, onVoice, onPick, onSources, onStudy, onNotes, practice, onPractice, onSaveAnswer, doubted, clearing, onDoubt, onCite }) {
+export default function MainContent({ ref, notebookId, messages, user, files, file, notes, plan, onPlan, selectedFileIds, uploading, generating, voice, board, onVoice, onPick, onSources, onStudy, onNotes, practice, onPractice, onSaveAnswer, doubted, clearing, onDoubt, onCite }) {
   const [message, setMessage] = useState('');
-  const [history, setHistory] = useState(null); // null until loaded
+  const [history, setHistory] = useState(messages);
   const [thinking, setThinking] = useState(false);
   const [draft, setDraft] = useState(''); // the answer while it is being written
   const [error, setError] = useState('');
-  const [style, setStyle] = useState(null); // the saved answer style while its dialog is open
+  const [styling, setStyling] = useState(false); // whether the plan and answer style are open
+  const { onUser } = useKeys();
   const [petAway, setPetAway] = useState(petIsAway);
   const [hello] = useState(() => greeting(user));
   const scroller = useRef(null);
@@ -74,19 +76,11 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
   const reading = useRef(false); // whether an answer is being read from its start
   const place = useRef(null); // what the reader is looking at, and how far down it is
   const resizedAt = useRef(0);
-  const ready = history !== null;
-  const talking = thinking || history?.length > 0;
+  const talking = thinking || history.length > 0;
   const docked = talking; // the box sits at the bottom once there is something above it
-  const latest = history?.at(-1);
+  const latest = history.at(-1);
   const taught = !thinking && latest?.role === 'assistant' && latest.content.length > LESSON_LENGTH;
   const used = selectedFileIds.length || files.length;
-
-  useEffect(() => {
-    api(`/notebooks/${notebookId}/messages`).then(setHistory).catch((e) => {
-      setError(e.message);
-      setHistory([]);
-    });
-  }, [notebookId]);
 
   // Stays at the latest message while answers and diagrams grow, unless the reader has scrolled up.
   // A long answer stops once its question reaches the top, so that it can be read from the start.
@@ -118,11 +112,11 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
     if (!box) return;
     box.style.height = 'auto';
     box.style.height = `${Math.min(box.scrollHeight, 200)}px`;
-  }, [message, ready, docked]);
+  }, [message, docked]);
 
   const send = async (text) => {
     const content = text.trim();
-    if (!content || thinking || !history) return;
+    if (!content || thinking) return;
     const question = { role: 'user', content };
     atEnd.current = true;
     reading.current = true;
@@ -148,14 +142,7 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
   // Lets the mind map ask a question here.
   useImperativeHandle(ref, () => ({ ask: send }));
 
-  const openStyle = async () => {
-    setError('');
-    try {
-      setStyle((await api('/me')).customPrompt || '');
-    } catch (e) {
-      setError(e.message);
-    }
-  };
+  const openStyle = () => setStyling(true);
 
   const togglePet = () => {
     setPetAway(!petAway);
@@ -191,11 +178,9 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
   }, [doubted]);
   useEffect(() => () => { window.CSS?.highlights?.delete(MARK); }, []);
 
-  if (!ready) return <section aria-label="Chat" aria-busy="true" className="flex-1" />;
-
   return (
     <section aria-label="Chat" className="@container relative isolate flex min-w-0 flex-1 flex-col">
-      {style !== null && <ChatSettings notebookId={notebookId} plan={plan} style={style} onPlan={onPlan} onClose={() => setStyle(null)} />}
+      {styling && <ChatSettings notebookId={notebookId} plan={plan} style={user.customPrompt ?? ''} onPlan={onPlan} onStyle={(customPrompt) => onUser({ customPrompt })} onClose={() => setStyling(false)} />}
 
       <div ref={scroller} onScroll={track} className={`flex min-h-0 flex-1 basis-0 flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-4 sm:px-6 ${docked ? 'fade-edges' : ''}`}>
         {!docked && (
@@ -237,7 +222,7 @@ export default function MainContent({ ref, notebookId, user, files, file, notes,
           <VoicePanel
             notebookId={notebookId}
             selectedFileIds={selectedFileIds}
-            onSaved={(messages) => { reading.current = false; setHistory((list) => [...(list ?? []), ...messages]); }}
+            onSaved={(saved) => { reading.current = false; setHistory((list) => [...list, ...saved]); }}
             onCite={onCite}
             onClose={() => onVoice(false)}
             onEnd={(text) => { onVoice(false); setError(text); }}

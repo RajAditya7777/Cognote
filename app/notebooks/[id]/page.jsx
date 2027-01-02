@@ -1,12 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MotionConfig } from 'framer-motion';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import DeleteDialog from '@/components/ui/DeleteDialog';
-import { api, since } from '@/lib/client-api';
+import { api, loadNotebook, since } from '@/lib/client-api';
 import { QUIZ_SIZES } from '@/lib/limits';
 import { mockName } from '@/lib/practice';
 import { extractPdfText } from '@/lib/pdf';
@@ -14,10 +14,13 @@ import { useKeys } from '@/components/keys/KeysProvider';
 import DashboardHeader from './_components/DashboardHeader';
 import MainContent from './_components/MainContent';
 import PassageDialog from './_components/PassageDialog';
-import SidePanel from './_components/SidePanel';
 import SourcesPanel from './_components/SourcesPanel';
 import StudyTools from './_components/StudyTools';
 import { useMockWriter } from './_components/useMockWriter';
+
+// Loaded right after the page has opened, so that the page itself opens sooner.
+const panels = () => import('./_components/SidePanel');
+const SidePanel = dynamic(panels, { ssr: false });
 
 const CARD = 'shrink-0 overflow-hidden bg-side max-lg:fixed max-lg:inset-0 max-lg:z-40 lg:relative lg:z-10 lg:rounded-[1.75rem] lg:border lg:border-white/7 lg:transition-[width] lg:duration-300 lg:ease-out';
 const FOLDED = 'cognote-folded-panels';
@@ -33,10 +36,10 @@ function readFolded() {
 
 export default function NotebookPage() {
   const { id } = useParams();
-  const [user, setUser] = useState(null);
   const [notebook, setNotebook] = useState(null);
   const [files, setFiles] = useState([]);
   const [notes, setNotes] = useState([]);
+  const [messages, setMessages] = useState([]); // the chat as it was when the page opened
   const [practice, setPractice] = useState(NO_PRACTICE); // the study plan, mocks and how much there is to revise
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
@@ -52,28 +55,32 @@ export default function NotebookPage() {
   const openings = useRef(0); // so that every doubt starts with an empty panel
   const [citation, setCitation] = useState(null);
   const [panelWidth, setPanelWidth] = useState(480);
-  const { saves } = useKeys(); // loads again once a key was fixed
+  const { user, saves } = useKeys(); // loads again once a key was fixed
   const [folded, setFolded] = useState(readFolded); // which side panels are folded on a computer
   const [voice, setVoice] = useState(false); // whether the voice board is open
   const [board, setBoard] = useState(null); // the element it goes in
   const [sheet, setSheet] = useState(false); // whether the sources cover the chat on a phone
   const [isResizing, setIsResizing] = useState(false);
 
-  const refresh = useCallback(
-    () =>
-      api(`/notebooks/${id}`).then((data) => {
-        setNotebook(data.notebook);
-        setFiles(data.files);
-        setNotes(data.notes);
-      }),
-    [id],
-  );
+  const show = (data) => {
+    setNotebook(data.notebook);
+    setFiles(data.files);
+    setNotes(data.notes);
+    setPractice(data.practice);
+  };
+  const refresh = () => api(`/notebooks/${id}?${since()}`).then(show);
 
   const refreshPractice = useCallback(() => api(`/notebooks/${id}/practice?${since()}`).then(setPractice).catch((e) => setError(e.message)), [id]);
 
   useEffect(() => {
-    Promise.all([refresh(), refreshPractice(), api('/me').then(setUser)]).then(() => setLoadError('')).catch((e) => setLoadError(e.message));
-  }, [refresh, refreshPractice, saves]);
+    loadNotebook(id).then((data) => {
+      setMessages(data.messages);
+      show(data);
+      setLoadError('');
+    }).catch((e) => setLoadError(e.message));
+  }, [id, saves]);
+
+  useEffect(() => { if (notebook) panels(); }, [notebook]);
 
   // Papers go on being written while the student does something else here.
   const writer = useMockWriter(practice.mocks, refreshPractice);
@@ -150,7 +157,6 @@ export default function NotebookPage() {
         body: { type, fileIds: selectedFileIds, count },
       });
       await refresh();
-      if (type === 'flashcards') refreshPractice();
       setPanel({ type, fileId });
       if (made < count) setError(`Made ${made} of ${count} questions. A longer source, or another try in a minute, gives more.`);
     });
@@ -175,7 +181,7 @@ export default function NotebookPage() {
         await api(`/files/${file.id}`, { method: 'DELETE' });
         setSelectedFileIds((ids) => ids.filter((x) => x !== file.id));
         if (panel?.fileId === file.id) closePanel();
-        await Promise.all([refresh(), refreshPractice()]);
+        await refresh();
       },
     });
 
@@ -186,7 +192,7 @@ export default function NotebookPage() {
       run: async () => {
         await api(`/files/${fileId}/${type}`, { method: 'DELETE' });
         closePanel();
-        await Promise.all([refresh(), refreshPractice()]);
+        await refresh();
       },
     });
 
@@ -302,90 +308,89 @@ export default function NotebookPage() {
   }
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div {...drag} className="relative flex h-dvh flex-col overflow-clip bg-ink text-white">
-        <input
-          ref={picker}
-          type="file"
-          accept=".pdf"
-          aria-label="Choose a PDF"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = ''; // lets the same file be picked again
-            if (file) upload(file);
-          }}
-        />
-        {citation && <PassageDialog key={citation.chunkId} citation={citation} onClose={() => setCitation(null)} />}
-        {doomed && <DeleteDialog title={doomed.title} text={doomed.text} onClose={() => setDoomed(null)} onDelete={async () => { await doomed.run(); setDoomed(null); }} />}
-        {dropping && <div className="pointer-events-none absolute inset-3 z-50 grid place-items-center rounded-3xl border border-dashed border-white/35 bg-ink/90 text-lg font-medium">Drop your PDF</div>}
-        {error && (
-          <div role="alert" className="panel-in absolute left-1/2 top-2.5 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-red-300/20 bg-[#241316] py-2 pl-5 pr-2 text-sm text-red-200 shadow-xl shadow-black/40">
-            {error}
-            <button type="button" onClick={() => setError('')} aria-label="Dismiss" className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/8"><X className="size-4" /></button>
-          </div>
-        )}
-
-        <DashboardHeader user={user} notebook={notebook} onRename={rename} />
-
-        {/* Two panels float beside the chat on a computer. On a phone they cover it, and only when asked for. */}
-        <div className="flex min-h-0 flex-1 lg:gap-3 lg:px-3 lg:pb-3">
-          <aside aria-label="Sources" className={`${CARD} ${sheet ? '' : 'max-lg:hidden'} ${folded.sources ? 'lg:w-13' : 'lg:w-[17rem]'}`}>
-            <SourcesPanel
-              files={files}
-              uploading={uploading}
-              selectedFileIds={selectedFileIds}
-              slim={Boolean(folded.sources) && !sheet}
-              onFold={() => { setSheet(false); fold('sources', !folded.sources); }}
-              onClose={() => setSheet(false)}
-              onPick={pick}
-              onDeleteFile={deleteFile}
-              onToggleFile={(fileId) => setSelectedFileIds((ids) => (ids.includes(fileId) ? ids.filter((x) => x !== fileId) : [...ids, fileId]))}
-            />
-          </aside>
-
-          <MainContent
-            ref={chat}
-            notebookId={id}
-            user={user}
-            files={files}
-            file={file}
-            notes={notes}
-            plan={notebook.customPrompt ?? ''}
-            onPlan={(customPrompt) => setNotebook((now) => ({ ...now, customPrompt }))}
-            selectedFileIds={selectedFileIds}
-            uploading={uploading}
-            generating={generating}
-            voice={voice}
-            board={board}
-            onVoice={setVoice}
-            onPick={pick}
-            onSources={showSources}
-            onStudy={(...args) => { setVoice(false); study(...args); }}
-            onNotes={openNotes}
-            practice={practice}
-            onPractice={openPractice}
-            onSaveAnswer={saveAnswer}
-            doubted={panel?.type === 'doubt' && panel.quote ? panel.key : null}
-            clearing={clearing}
-            onDoubt={openDoubt}
-            onCite={setCitation}
-          />
-
-          <aside
-            aria-label={voice ? 'Voice' : 'Study'}
-            style={{ '--panel': voice ? `max(23rem, min(${Math.max(panelWidth, 720)}px, 100vw - 44rem))` : `max(19rem, min(${panelWidth}px, 100vw - 46rem))` }}
-            className={`${CARD} has-[.study-full]:z-50 ${isResizing ? 'lg:transition-none' : ''} ${panel || voice ? 'lg:w-(--panel)' : `max-lg:hidden ${folded.study ? 'lg:w-13' : 'lg:w-[19rem]'}`}`}
-          >
-            {voice ? <div ref={setBoard} className="absolute inset-0" /> : panel ? (
-              <>
-                <div onMouseDown={(e) => { e.preventDefault(); setIsResizing(true); }} className="absolute inset-y-6 left-0 z-20 hidden w-1.5 cursor-col-resize lg:block" />
-                <SidePanel panel={panel} notebookId={id} files={files} fileIds={selectedFileIds} practice={practice} writer={writer} onPractice={refreshPractice} onPlan={(plan) => setPractice((now) => ({ ...now, plan }))} onOpen={openPractice} onDeleteMock={deleteMock} onMistakes={saveMistakes} onDeleteDoubt={deleteDoubt} onBusy={setClearing} notes={notes} noteActions={noteActions} generating={generating} onCite={setCitation} onAsk={ask} onGenerate={generate} onDelete={deleteContent} onClose={closePanel} />
-              </>
-            ) : <StudyTools files={files} file={file} notes={notes} practice={practice} onPractice={openPractice} onNotes={openNotes} generating={generating} slim={Boolean(folded.study)} onFold={() => fold('study', !folded.study)} onStudy={study} />}
-          </aside>
+    <div {...drag} className="relative flex h-dvh flex-col overflow-clip bg-ink text-white">
+      <input
+        ref={picker}
+        type="file"
+        accept=".pdf"
+        aria-label="Choose a PDF"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = ''; // lets the same file be picked again
+          if (file) upload(file);
+        }}
+      />
+      {citation && <PassageDialog key={citation.chunkId} citation={citation} onClose={() => setCitation(null)} />}
+      {doomed && <DeleteDialog title={doomed.title} text={doomed.text} onClose={() => setDoomed(null)} onDelete={async () => { await doomed.run(); setDoomed(null); }} />}
+      {dropping && <div className="pointer-events-none absolute inset-3 z-50 grid place-items-center rounded-3xl border border-dashed border-white/35 bg-ink/90 text-lg font-medium">Drop your PDF</div>}
+      {error && (
+        <div role="alert" className="panel-in absolute left-1/2 top-2.5 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-3 rounded-full border border-red-300/20 bg-[#241316] py-2 pl-5 pr-2 text-sm text-red-200 shadow-xl shadow-black/40">
+          {error}
+          <button type="button" onClick={() => setError('')} aria-label="Dismiss" className="grid size-8 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/8"><X className="size-4" /></button>
         </div>
+      )}
+
+      <DashboardHeader user={user} notebook={notebook} onRename={rename} />
+
+      {/* Two panels float beside the chat on a computer. On a phone they cover it, and only when asked for. */}
+      <div className="flex min-h-0 flex-1 lg:gap-3 lg:px-3 lg:pb-3">
+        <aside aria-label="Sources" className={`${CARD} ${sheet ? '' : 'max-lg:hidden'} ${folded.sources ? 'lg:w-13' : 'lg:w-[17rem]'}`}>
+          <SourcesPanel
+            files={files}
+            uploading={uploading}
+            selectedFileIds={selectedFileIds}
+            slim={Boolean(folded.sources) && !sheet}
+            onFold={() => { setSheet(false); fold('sources', !folded.sources); }}
+            onClose={() => setSheet(false)}
+            onPick={pick}
+            onDeleteFile={deleteFile}
+            onToggleFile={(fileId) => setSelectedFileIds((ids) => (ids.includes(fileId) ? ids.filter((x) => x !== fileId) : [...ids, fileId]))}
+          />
+        </aside>
+
+        <MainContent
+          ref={chat}
+          notebookId={id}
+          messages={messages}
+          user={user}
+          files={files}
+          file={file}
+          notes={notes}
+          plan={notebook.customPrompt ?? ''}
+          onPlan={(customPrompt) => setNotebook((now) => ({ ...now, customPrompt }))}
+          selectedFileIds={selectedFileIds}
+          uploading={uploading}
+          generating={generating}
+          voice={voice}
+          board={board}
+          onVoice={setVoice}
+          onPick={pick}
+          onSources={showSources}
+          onStudy={(...args) => { setVoice(false); study(...args); }}
+          onNotes={openNotes}
+          practice={practice}
+          onPractice={openPractice}
+          onSaveAnswer={saveAnswer}
+          doubted={panel?.type === 'doubt' && panel.quote ? panel.key : null}
+          clearing={clearing}
+          onDoubt={openDoubt}
+          onCite={setCitation}
+        />
+
+        <aside
+          aria-label={voice ? 'Voice' : 'Study'}
+          style={{ '--panel': voice ? `max(23rem, min(${Math.max(panelWidth, 720)}px, 100vw - 44rem))` : `max(19rem, min(${panelWidth}px, 100vw - 46rem))` }}
+          className={`${CARD} has-[.study-full]:z-50 ${isResizing ? 'lg:transition-none' : ''} ${panel || voice ? 'lg:w-(--panel)' : `max-lg:hidden ${folded.study ? 'lg:w-13' : 'lg:w-[19rem]'}`}`}
+        >
+          {voice ? <div ref={setBoard} className="absolute inset-0" /> : panel ? (
+            <>
+              <div onMouseDown={(e) => { e.preventDefault(); setIsResizing(true); }} className="absolute inset-y-6 left-0 z-20 hidden w-1.5 cursor-col-resize lg:block" />
+              <SidePanel panel={panel} notebookId={id} files={files} fileIds={selectedFileIds} practice={practice} writer={writer} onPractice={refreshPractice} onPlan={(plan) => setPractice((now) => ({ ...now, plan }))} onOpen={openPractice} onDeleteMock={deleteMock} onMistakes={saveMistakes} onDeleteDoubt={deleteDoubt} onBusy={setClearing} notes={notes} noteActions={noteActions} generating={generating} onCite={setCitation} onAsk={ask} onGenerate={generate} onDelete={deleteContent} onClose={closePanel} />
+            </>
+          ) : <StudyTools files={files} file={file} notes={notes} practice={practice} onPractice={openPractice} onNotes={openNotes} generating={generating} slim={Boolean(folded.study)} onFold={() => fold('study', !folded.study)} onStudy={study} />}
+        </aside>
       </div>
-    </MotionConfig>
+    </div>
   );
 }
